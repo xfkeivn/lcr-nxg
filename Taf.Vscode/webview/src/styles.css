@@ -199,13 +199,97 @@ body {
   text-align: center;
 }
 
-.col-lib {
-  width: 100px;
-  opacity: 0.85;
+.col-name {
+  width: 22%;
+  font-weight: 500;
 }
 
-.col-status {
-  width: 72px;
+.col-settings {
+  width: 38%;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+}
+
+.col-description {
+  width: 30%;
+  opacity: 0.9;
+}
+
+.cell-selected {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent);
+}
+
+.step-table tbody tr.row-active {
+  background: color-mix(in srgb, var(--vscode-list-activeSelectionBackground) 50%, transparent);
+}
+
+.meta-panel {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px;
+}
+
+.meta-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.meta-table th,
+.meta-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--taf-grid);
+  text-align: left;
+}
+
+.meta-table tbody tr {
+  cursor: pointer;
+}
+
+.meta-table tbody tr:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.meta-table tbody tr.selected {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.col-meta-field {
+  width: 160px;
+  font-weight: 600;
+}
+
+.meta-hint {
+  margin-top: 12px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.block-row .col-name {
+  font-weight: 600;
+  color: var(--vscode-symbolIcon-keywordForeground, #569cd6);
+}
+
+.status-skip .col-name,
+.status-skip .col-settings {
+  color: var(--taf-skip);
+  font-style: italic;
+}
+
+.status-pass .col-name::after {
+  content: ' ✓';
+  color: var(--taf-pass);
+}
+
+.status-fail .col-name::after {
+  content: ' ✗';
+  color: var(--taf-fail);
+}
+
+.status-running {
+  background: color-mix(in srgb, var(--taf-running) 15%, transparent);
 }
 
 .step-icon {
@@ -223,7 +307,7 @@ body {
   width: 18px;
 }
 
-.block-row .col-desc,
+.block-row .col-name,
 .block-header {
   font-weight: 600;
   color: var(--vscode-symbolIcon-keywordForeground, #569cd6);
@@ -274,35 +358,6 @@ body {
 .drag-overlay-row td {
   background: var(--vscode-list-activeSelectionBackground);
   color: var(--vscode-list-activeSelectionForeground);
-}
-
-.block-row .col-desc {
-  font-weight: 500;
-}
-
-.status-skip .col-desc,
-.status-skip .col-status {
-  color: var(--taf-skip);
-  font-style: italic;
-}
-
-.status-pass .col-status {
-  color: var(--taf-pass);
-  font-weight: 600;
-}
-
-.status-fail .col-status {
-  color: var(--taf-fail);
-  font-weight: 600;
-}
-
-.status-running {
-  background: color-mix(in srgb, var(--taf-running) 15%, transparent);
-}
-
-.status-running .col-status {
-  color: var(--taf-running);
-  font-weight: 600;
 }
 
 .footer {

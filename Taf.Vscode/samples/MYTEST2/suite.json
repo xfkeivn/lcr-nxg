@@ -1,0 +1,24 @@
+{
+  "id": "MYTEST2",
+  "name": "MYTEST2",
+  "testCaseCount": 2,
+  "testCaseRefs": [
+    {
+      "id": "TC_002",
+      "file": "TC_002.robot",
+      "title": "HELLO"
+    },
+    {
+      "id": "01001",
+      "file": "01001.robot",
+      "title": "TEST YOU HAPPY"
+    }
+  ],
+  "settings": {
+    "libraries": [
+      "BuiltIn"
+    ],
+    "suiteSetup": null,
+    "suiteTeardown": null
+  }
+}

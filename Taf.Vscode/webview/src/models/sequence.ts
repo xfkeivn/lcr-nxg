@@ -38,6 +38,12 @@ export interface TestStep {
   };
 }
 
+export interface RequirementRef {
+  id: string;
+  title: string;
+  status?: string;
+}
+
 export interface TestCaseIr {
   irVersion: string;
   id: string;
@@ -47,17 +53,27 @@ export interface TestCaseIr {
   setup?: TestStep[];
   steps: TestStep[];
   teardown?: TestStep[];
-  metadata?: Record<string, unknown>;
+  metadata?: {
+    author?: string;
+    requirements?: RequirementRef[];
+    [key: string]: unknown;
+  };
 }
 
-export type StepSection = 'setup' | 'steps' | 'teardown';
+export type StepSection = 'setup' | 'steps' | 'teardown' | 'meta';
+
+export type StepColumnField = 'name' | 'settings' | 'description';
+
+export type MetaField = 'documentation' | 'requirements' | 'tags';
 
 export interface SequenceStepRow {
   rowKey: string;
   id: string;
   stepNumber: string;
   nodeType: StepNodeType;
-  description: string;
+  name: string;
+  settings: string;
+  descriptionText: string;
   library: string;
   status: StepStatus;
   indentLevel: number;
@@ -76,6 +92,43 @@ export function isBlockType(nodeType: StepNodeType): boolean {
 
 export function isStepSkipped(step: TestStep): boolean {
   return step.keywordCall?.arguments?.some((a) => a.name === '__skip') ?? false;
+}
+
+export function stepName(step: TestStep): string {
+  if (isBlockType(step.nodeType)) {
+    if (step.keywordCall?.name) {
+      return step.keywordCall.name;
+    }
+    return step.nodeType;
+  }
+  return step.keywordCall?.name ?? step.nodeType;
+}
+
+export function formatSettings(step: TestStep): string {
+  if (isBlockType(step.nodeType)) {
+    const args = step.keywordCall?.arguments?.filter((a) => a.name !== '__skip') ?? [];
+    if (step.nodeType === 'If' || step.nodeType === 'ElseIf' || step.nodeType === 'While') {
+      const cond = args[0]?.value ?? '';
+      return cond ? `Condition=${cond}` : '';
+    }
+    if (step.nodeType === 'For') {
+      const v = args[0]?.value ?? '';
+      const range = args[1]?.value?.replace(/^IN RANGE\s+/i, '') ?? '';
+      const parts: string[] = [];
+      if (v) {
+        parts.push(`Variable=${v}`);
+      }
+      if (range) {
+        parts.push(`Count=${range}`);
+      }
+      return parts.join('  ');
+    }
+    return args.map((a, i) => (a.name ? `${a.name}=${a.value}` : `Arg${i + 1}=${a.value}`)).join('  ');
+  }
+  const args = step.keywordCall?.arguments?.filter((a) => a.name !== '__skip') ?? [];
+  return args
+    .map((a, i) => (a.name ? `${a.name}=${a.value}` : `Arg${i + 1}=${a.value}`))
+    .join('  ');
 }
 
 export function stepDescription(step: TestStep): string {
@@ -165,7 +218,9 @@ export function flattenToRows(
       id: step.id,
       stepNumber: num,
       nodeType: step.nodeType,
-      description: isBlock ? blockHeaderDescription(step) : stepDescription(step),
+      name: stepName(step),
+      settings: formatSettings(step),
+      descriptionText: step.comment ?? '',
       library: step.keywordCall?.library ?? (isBlock ? 'Flow' : '—'),
       status,
       indentLevel,
@@ -187,7 +242,9 @@ export function flattenToRows(
         id: `${step.id}__end`,
         stepNumber: '',
         nodeType: 'Comment',
-        description: 'END',
+        name: 'END',
+        settings: '',
+        descriptionText: '',
         library: 'Flow',
         status: 'Normal',
         indentLevel,

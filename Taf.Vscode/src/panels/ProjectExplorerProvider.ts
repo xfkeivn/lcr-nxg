@@ -1,12 +1,10 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-
-interface SuiteJson {
-  id: string;
-  name: string;
-  testCaseCount?: number;
-  testCaseRefs: { id: string; file: string; title: string }[];
-}
+import {
+  findSuiteFiles,
+  readSuite,
+  type SuiteJson,
+} from '../project/suiteManager';
 
 export class ProjectTreeItem extends vscode.TreeItem {
   /** For suite nodes: path to suite.json */
@@ -15,7 +13,7 @@ export class ProjectTreeItem extends vscode.TreeItem {
   constructor(
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
-    public readonly itemType: 'suite' | 'testcase' | 'folder',
+    public readonly itemType: 'suite' | 'testcase' | 'folder' | 'hint',
     public readonly tcaseUri?: vscode.Uri
   ) {
     super(label, collapsibleState);
@@ -30,6 +28,8 @@ export class ProjectTreeItem extends vscode.TreeItem {
     } else if (itemType === 'suite') {
       this.iconPath = new vscode.ThemeIcon('folder-library');
       this.contextValue = 'suite';
+    } else if (itemType === 'hint') {
+      this.iconPath = new vscode.ThemeIcon('info');
     }
   }
 }
@@ -57,7 +57,7 @@ export class ProjectExplorerProvider implements vscode.TreeDataProvider<ProjectT
       const folders = vscode.workspace.workspaceFolders;
       if (!folders?.length) {
         return [
-          new ProjectTreeItem('打开包含 suite.json 的工作区', vscode.TreeItemCollapsibleState.None, 'folder'),
+          new ProjectTreeItem('打开工作区文件夹以管理 Test Suite', vscode.TreeItemCollapsibleState.None, 'hint'),
         ];
       }
       const items: ProjectTreeItem[] = [];
@@ -75,9 +75,12 @@ export class ProjectExplorerProvider implements vscode.TreeDataProvider<ProjectT
           items.push(suiteItem);
         }
       }
-      return items.length
-        ? items
-        : [new ProjectTreeItem('未找到 suite.json', vscode.TreeItemCollapsibleState.None, 'folder')];
+      if (!items.length) {
+        return [
+          new ProjectTreeItem('暂无 Test Suite，点击 + 创建', vscode.TreeItemCollapsibleState.None, 'hint'),
+        ];
+      }
+      return items;
     }
 
     if (element.itemType === 'suite' && element.suiteJsonUri) {
@@ -94,20 +97,5 @@ export class ProjectExplorerProvider implements vscode.TreeDataProvider<ProjectT
       });
     }
     return [];
-  }
-}
-
-async function findSuiteFiles(root: vscode.Uri): Promise<vscode.Uri[]> {
-  const pattern = new vscode.RelativePattern(root.fsPath, '**/suite.json');
-  const files = await vscode.workspace.findFiles(pattern, '**/node_modules/**', 20);
-  return files;
-}
-
-async function readSuite(uri: vscode.Uri): Promise<SuiteJson | null> {
-  try {
-    const text = (await vscode.workspace.fs.readFile(uri)).toString();
-    return JSON.parse(text) as SuiteJson;
-  } catch {
-    return null;
   }
 }

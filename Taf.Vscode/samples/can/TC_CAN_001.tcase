@@ -21,7 +21,19 @@
         0,
         8000
       ]
-    }
+    },
+    "requirements": [
+      {
+        "id": "1. XX",
+        "title": "",
+        "status": ""
+      },
+      {
+        "id": "2. XX",
+        "title": "",
+        "status": ""
+      }
+    ]
   },
   "setup": [
     {
@@ -55,54 +67,6 @@
   ],
   "steps": [
     {
-      "id": "TC_CAN_001-step-1",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "Log",
-        "arguments": [
-          {
-            "value": "开始验证 CAN.Gateway.EngineMsg.EngineSpeed",
-            "valueType": "literal"
-          }
-        ]
-      }
-    },
-    {
-      "id": "TC_CAN_001-step-2",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "CAN",
-        "name": "Assert Signal",
-        "arguments": [
-          {
-            "value": "${CAN.Ch0}",
-            "valueType": "variable"
-          },
-          {
-            "value": "${CAN.Gateway.EngineMsg}",
-            "valueType": "variable"
-          },
-          {
-            "value": "${CAN.Gateway.EngineMsg.EngineSpeed}",
-            "valueType": "variable"
-          },
-          {
-            "value": ">= 0",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "resourceRef": {
-          "alias": "CAN.Gateway.EngineMsg.EngineSpeed",
-          "kind": "EngineMsg.EngineSpeed",
-          "elementKind": "signal"
-        }
-      },
-      "comment": "CAN.Gateway.EngineMsg.EngineSpeed — rpm"
-    },
-    {
       "id": "TC_CAN_001-step-3",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -114,6 +78,75 @@
             "valueType": "literal"
           }
         ]
+      }
+    },
+    {
+      "id": "step-1783674948731",
+      "nodeType": "If",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Run Keyword If",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "expression"
+          }
+        ]
+      },
+      "children": [
+        {
+          "id": "TC_CAN_001-step-1",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Log",
+            "arguments": [
+              {
+                "value": "开始验证 CAN.Gateway.EngineMsg.EngineSpeed",
+                "valueType": "literal"
+              }
+            ]
+          }
+        },
+        {
+          "id": "TC_CAN_001-step-2",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "CAN",
+            "name": "Assert Signal",
+            "arguments": [
+              {
+                "value": "${CAN.Ch0}",
+                "valueType": "variable"
+              },
+              {
+                "value": "${CAN.Gateway.EngineMsg}",
+                "valueType": "variable"
+              },
+              {
+                "value": "${CAN.Gateway.EngineMsg.EngineSpeed}",
+                "valueType": "variable"
+              },
+              {
+                "value": ">= 0",
+                "valueType": "literal"
+              }
+            ]
+          },
+          "metadata": {
+            "resourceRef": {
+              "alias": "CAN.Gateway.EngineMsg.EngineSpeed",
+              "kind": "EngineMsg.EngineSpeed",
+              "elementKind": "signal"
+            }
+          },
+          "comment": "CAN.Gateway.EngineMsg.EngineSpeed — rpm"
+        }
+      ],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
       }
     }
   ],

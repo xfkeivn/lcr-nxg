@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "devices": [
+    {
+      "id": "pwm-1783677313538",
+      "kind": "pwm",
+      "name": "PWM.Ch0",
+      "description": "PWM — PWM.Ch0",
+      "properties": {
+        "channel": "0",
+        "frequency": "1000",
+        "dutyCycle": "50"
+      },
+      "binding": {}
+    }
+  ]
+}

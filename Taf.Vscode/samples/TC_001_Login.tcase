@@ -529,6 +529,38 @@
       }
     },
     {
+      "id": "import-5",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be Equal",
+        "arguments": [
+          {
+            "value": "${LOGIN_OK}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${TRUE}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "import-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始登录测试",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
       "id": "import-for-1783660217175-xw80",
       "nodeType": "For",
       "keywordCall": {
@@ -568,38 +600,6 @@
       }
     },
     {
-      "id": "import-5",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "Should Be Equal",
-        "arguments": [
-          {
-            "value": "${LOGIN_OK}",
-            "valueType": "variable"
-          },
-          {
-            "value": "${TRUE}",
-            "valueType": "variable"
-          }
-        ]
-      }
-    },
-    {
-      "id": "import-1",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "Log",
-        "arguments": [
-          {
-            "value": "开始登录测试",
-            "valueType": "literal"
-          }
-        ]
-      }
-    },
-    {
       "id": "import-6",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -611,102 +611,6 @@
             "valueType": "literal"
           }
         ]
-      }
-    },
-    {
-      "id": "step-1783671997595",
-      "nodeType": "For",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "FOR",
-        "arguments": [
-          {
-            "value": "${i}",
-            "valueType": "variable"
-          },
-          {
-            "value": "IN RANGE  3",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "children": [],
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783671999551",
-      "nodeType": "For",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "FOR",
-        "arguments": [
-          {
-            "value": "${i}",
-            "valueType": "variable"
-          },
-          {
-            "value": "IN RANGE  3",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "children": [],
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783671999907",
-      "nodeType": "For",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "FOR",
-        "arguments": [
-          {
-            "value": "${i}",
-            "valueType": "variable"
-          },
-          {
-            "value": "IN RANGE  3",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "children": [],
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783672009955",
-      "nodeType": "For",
-      "keywordCall": {
-        "library": "BuiltIn",
-        "name": "FOR",
-        "arguments": [
-          {
-            "value": "${i}",
-            "valueType": "variable"
-          },
-          {
-            "value": "IN RANGE  3",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "children": [],
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
       }
     },
     {
@@ -749,7 +653,7 @@
       "children": [],
       "metadata": {
         "ui": {
-          "expanded": true
+          "expanded": false
         }
       }
     }

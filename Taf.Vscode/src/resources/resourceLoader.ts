@@ -42,7 +42,7 @@ export async function loadManifest(manifestUri: vscode.Uri): Promise<{
 export async function loadAlias(manifestUri: vscode.Uri, aliasName: string): Promise<LoadedResourceAlias | null> {
   const { manifest, resourcesDir } = await loadManifest(manifestUri);
   const config = manifest.aliases[aliasName];
-  if (!config) {
+  if (!config || !config.file?.trim()) {
     return null;
   }
   return {
@@ -50,7 +50,7 @@ export async function loadAlias(manifestUri: vscode.Uri, aliasName: string): Pro
     config,
     resourcesDir,
     filePath: path.join(resourcesDir, config.file),
-    indexPath: path.join(resourcesDir, config.index),
+    indexPath: path.join(resourcesDir, config.index ?? `${config.file}.index.json`),
   };
 }
 
@@ -202,6 +202,10 @@ export async function loadElementsForAlias(
       }
       return elements;
     }
+    case 'someip':
+      return [];
+    case 'dds':
+      return [];
     default:
       return [];
   }
@@ -244,5 +248,13 @@ export function iconForKind(kind: ResourceElementKind): vscode.ThemeIcon {
 }
 
 export function typeLabel(type: string): string {
-  return type.toUpperCase();
+  const map: Record<string, string> = {
+    dbc: 'CAN',
+    ldf: 'LIN',
+    odx: 'UDS',
+    a2l: 'XCP',
+    someip: 'SOME/IP',
+    dds: 'DDS',
+  };
+  return map[type] ?? type.toUpperCase();
 }

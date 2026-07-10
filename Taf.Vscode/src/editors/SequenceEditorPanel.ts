@@ -51,6 +51,7 @@ export async function openSequenceEditorPanel(
 
   setActiveTcaseUri(uri);
   bindSequenceEditor(context, panel, document);
+  void vscode.commands.executeCommand('taf.stepProperties.focus');
 }
 
 /** Refresh open sequence panel after external .tcase edit. */

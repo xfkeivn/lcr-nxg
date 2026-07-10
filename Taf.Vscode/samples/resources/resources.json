@@ -1,32 +1,11 @@
 {
   "aliases": {
-    "CAN.Gateway": {
-      "type": "dbc",
-      "file": "gateway.dbc",
-      "index": "gateway.dbc.index.json",
-      "node": "Gateway",
-      "channel": "${CAN.Ch0}",
-      "description": "网关 CAN 数据库"
-    },
-    "LIN.Door": {
-      "type": "ldf",
-      "file": "door.ldf",
-      "index": "door.ldf.index.json",
-      "channel": "${LIN.Ch0}",
-      "description": "车门 LIN 网络"
-    },
-    "UDS.ECU": {
-      "type": "odx",
-      "file": "ecu.odx",
-      "index": "ecu.odx.index.json",
-      "variant": "Gateway_ECU",
-      "description": "网关 ECU 诊断数据库"
-    },
-    "XCP.Engine": {
+    "XCP.Resource1": {
       "type": "a2l",
       "file": "engine.a2l",
       "index": "engine.a2l.index.json",
-      "description": "发动机标定变量"
+      "description": "XCP resource",
+      "channel": "${XCP.Ecu0}"
     }
   }
 }

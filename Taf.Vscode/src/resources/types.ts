@@ -1,6 +1,6 @@
 /** POC resource registry — DBC / LDF / ODX / A2L alias model (DDR-2.x subset). */
 
-export type ResourceFileType = 'dbc' | 'ldf' | 'odx' | 'a2l';
+export type ResourceFileType = 'dbc' | 'ldf' | 'odx' | 'a2l' | 'someip' | 'dds';
 
 export type ResourceElementKind =
   | 'signal'
@@ -15,8 +15,8 @@ export type ResourceElementKind =
 
 export interface ResourceAliasConfig {
   type: ResourceFileType;
-  file: string;
-  index: string;
+  file?: string;
+  index?: string;
   node?: string;
   variant?: string;
   channel?: string;

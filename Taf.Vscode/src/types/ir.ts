@@ -39,6 +39,12 @@ export interface TestStep {
   };
 }
 
+export interface RequirementRef {
+  id: string;
+  title: string;
+  status?: string;
+}
+
 export interface TestCaseIr {
   irVersion: string;
   id: string;
@@ -48,25 +54,36 @@ export interface TestCaseIr {
   setup?: TestStep[];
   steps: TestStep[];
   teardown?: TestStep[];
-  metadata?: Record<string, unknown>;
+  metadata?: {
+    author?: string;
+    requirements?: RequirementRef[];
+    [key: string]: unknown;
+  };
 }
 
-export type StepSection = 'setup' | 'steps' | 'teardown';
+export type StepSection = 'setup' | 'steps' | 'teardown' | 'meta';
+
+export type StepColumnField = 'name' | 'settings' | 'description';
+
+export type MetaField = 'documentation' | 'requirements' | 'tags';
 
 export type WebviewToExtensionMessage =
   | { type: 'ready' }
-  | { type: 'selectStep'; stepId: string }
+  | { type: 'selectStep'; stepId: string; field?: StepColumnField; section?: StepSection }
+  | { type: 'selectMeta'; field: MetaField; section?: 'meta' }
   | { type: 'toggleExpand'; stepId: string; section?: StepSection }
-  | { type: 'toggleSkip'; stepId: string }
+  | { type: 'toggleSkip'; stepId: string; section?: StepSection }
   | { type: 'insertStep'; afterId: string | null; nodeType: StepNodeType; section?: StepSection }
   | { type: 'deleteStep'; stepId: string; section?: StepSection }
   | { type: 'moveStep'; stepId: string; direction: 'up' | 'down'; section?: StepSection }
   | { type: 'reorderStep'; stepId: string; targetStepId: string; position?: 'before' | 'after'; section?: StepSection }
   | { type: 'updateKeyword'; stepId: string; keywordCall: KeywordCall }
+  | { type: 'updateStepComment'; stepId: string; comment: string }
+  | { type: 'updateTestCaseMeta'; documentation?: string; requirements?: RequirementRef[]; tags?: string[] }
   | { type: 'simulateRun' };
 
 export type ExtensionToWebviewMessage =
   | { type: 'load'; document: TestCaseIr; selectedStepId?: string }
-  | { type: 'stepSelected'; stepId: string; step: TestStep | null }
+  | { type: 'stepSelected'; stepId: string; step: TestStep | null; field?: StepColumnField }
   | { type: 'execState'; stepId: string; status: StepStatus }
   | { type: 'execClear' };

@@ -4,7 +4,9 @@ declare function acquireVsCodeApi<T>(): WebviewApi<T>;
 
 export interface VsCodeState {
   selectedStepId?: string;
-  activeSection?: 'setup' | 'steps' | 'teardown';
+  selectedField?: 'name' | 'settings' | 'description';
+  selectedMetaField?: 'documentation' | 'requirements' | 'tags';
+  activeSection?: 'setup' | 'steps' | 'teardown' | 'meta';
 }
 
 const vscode = acquireVsCodeApi<VsCodeState>();

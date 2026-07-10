@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { TestCaseIr, TestStep, WebviewToExtensionMessage, Argument } from '../types/ir';
-import { setSelectedStep } from '../state/selection';
+import { setStepSelection, setMetaSelection } from '../state/selection';
 import { moveStepRelative } from '../sync/treeUtils';
 import { applyIrChange } from './applyIrChange';
 import {
@@ -80,8 +80,14 @@ export function bindSequenceEditor(
           }
           const ir = parseDocument(document);
           const step = findStep(ir, msg.stepId);
-          setSelectedStep(msg.stepId, step);
-          panel.webview.postMessage({ type: 'stepSelected', stepId: msg.stepId, step });
+          const field = msg.field ?? 'name';
+          const section = sectionOf(msg);
+          setStepSelection(msg.stepId, step, field, section);
+          panel.webview.postMessage({ type: 'stepSelected', stepId: msg.stepId, step, field });
+          break;
+        }
+        case 'selectMeta': {
+          setMetaSelection(msg.field);
           break;
         }
         case 'toggleExpand':
@@ -91,6 +97,8 @@ export function bindSequenceEditor(
         case 'moveStep':
         case 'reorderStep':
         case 'updateKeyword':
+        case 'updateStepComment':
+        case 'updateTestCaseMeta':
           mutating = true;
           try {
             await applyMutation(document.uri, msg, panel);
@@ -143,7 +151,10 @@ async function applyMutation(
   msg: WebviewToExtensionMessage,
   panel: vscode.WebviewPanel
 ): Promise<void> {
-  const syncRobot = msg.type !== 'toggleExpand';
+  const syncRobot =
+    msg.type !== 'toggleExpand' &&
+    msg.type !== 'updateStepComment' &&
+    !(msg.type === 'updateTestCaseMeta' && msg.requirements !== undefined && msg.documentation === undefined && msg.tags === undefined);
   const ir = await applyIrChange(
     tcaseUri,
     (ir) => {
@@ -173,12 +184,18 @@ async function applyMutation(
           break;
         }
         case 'insertStep': {
+          if (section === 'meta') {
+            break;
+          }
           const newStep = createStep(msg.nodeType);
           const steps = getSectionSteps(ir, section);
           setSectionSteps(ir, section, insertAfter(steps, msg.afterId, newStep));
           break;
         }
         case 'deleteStep': {
+          if (section === 'meta') {
+            break;
+          }
           if (msg.stepId.endsWith('__end')) {
             break;
           }
@@ -208,6 +225,26 @@ async function applyMutation(
           const step = findStep(ir, msg.stepId);
           if (step) {
             step.keywordCall = msg.keywordCall;
+          }
+          break;
+        }
+        case 'updateStepComment': {
+          const step = findStep(ir, msg.stepId);
+          if (step) {
+            step.comment = msg.comment;
+          }
+          break;
+        }
+        case 'updateTestCaseMeta': {
+          if (msg.documentation !== undefined) {
+            ir.documentation = msg.documentation;
+          }
+          if (msg.requirements !== undefined) {
+            ir.metadata = ir.metadata ?? {};
+            ir.metadata.requirements = msg.requirements;
+          }
+          if (msg.tags !== undefined) {
+            ir.tags = msg.tags;
           }
           break;
         }

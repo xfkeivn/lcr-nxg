@@ -22,7 +22,15 @@
     "onView:taf.stepProperties",
     "onView:taf.keywords",
     "onView:taf.projectExplorer",
-    "onView:taf.resources"
+    "onView:taf.resources",
+    "onView:taf.hardware",
+    "onView:taf.hardwareProperties",
+    "onView:taf.resourceProperties",
+    "onCommand:taf.addTestSuite",
+    "onCommand:taf.addTestCase",
+    "onCommand:taf.addResource",
+    "onCommand:taf.deleteResource",
+    "onCommand:taf.selectResource"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -57,6 +65,46 @@
         "command": "taf.refreshResources",
         "title": "TAF: Refresh Resources",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "taf.addTestSuite",
+        "title": "TAF: Add Test Suite",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "taf.addTestCase",
+        "title": "TAF: Add Test Case",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "taf.addResource",
+        "title": "TAF: Add Resource",
+        "icon": "$(add)"
+      },
+      {
+        "command": "taf.deleteResource",
+        "title": "TAF: Delete Resource",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "taf.addHardware",
+        "title": "TAF: Add Virtual Hardware",
+        "icon": "$(add)"
+      },
+      {
+        "command": "taf.deleteHardware",
+        "title": "TAF: Delete Hardware",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "taf.bindHardware",
+        "title": "TAF: Bind to Physical Device",
+        "icon": "$(link)"
+      },
+      {
+        "command": "taf.refreshHardware",
+        "title": "TAF: Refresh Hardware",
+        "icon": "$(refresh)"
       }
     ],
     "menus": {
@@ -86,17 +134,47 @@
       ],
       "view/title": [
         {
+          "command": "taf.addTestSuite",
+          "when": "view == taf.projectExplorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "taf.addTestCase",
+          "when": "view == taf.projectExplorer",
+          "group": "navigation@2"
+        },
+        {
           "command": "taf.refreshProject",
           "when": "view == taf.projectExplorer",
-          "group": "navigation"
+          "group": "navigation@9"
+        },
+        {
+          "command": "taf.addResource",
+          "when": "view == taf.resources",
+          "group": "navigation@1"
         },
         {
           "command": "taf.refreshResources",
           "when": "view == taf.resources",
-          "group": "navigation"
+          "group": "navigation@9"
+        },
+        {
+          "command": "taf.addHardware",
+          "when": "view == taf.hardware",
+          "group": "navigation@1"
+        },
+        {
+          "command": "taf.refreshHardware",
+          "when": "view == taf.hardware",
+          "group": "navigation@9"
         }
       ],
       "view/item/context": [
+        {
+          "command": "taf.addTestCase",
+          "when": "view == taf.projectExplorer && viewItem == suite",
+          "group": "inline@1"
+        },
         {
           "command": "taf.insertKeyword",
           "when": "view == taf.keywords && viewItem == keyword",
@@ -106,6 +184,21 @@
           "command": "taf.insertResourceElement",
           "when": "view == taf.resources && viewItem == resourceElement",
           "group": "inline"
+        },
+        {
+          "command": "taf.deleteResource",
+          "when": "view == taf.resources && viewItem == resourceAlias",
+          "group": "inline@2"
+        },
+        {
+          "command": "taf.bindHardware",
+          "when": "view == taf.hardware && viewItem == hardwareDevice",
+          "group": "inline@1"
+        },
+        {
+          "command": "taf.deleteHardware",
+          "when": "view == taf.hardware && viewItem == hardwareDevice",
+          "group": "inline@2"
         }
       ]
     },
@@ -120,13 +213,29 @@
           "name": "Resources"
         },
         {
+          "id": "taf.hardware",
+          "name": "Hardware"
+        },
+        {
           "id": "taf.keywords",
           "name": "Keywords"
-        },
+        }
+      ],
+      "taf-panel": [
         {
           "type": "webview",
           "id": "taf.stepProperties",
           "name": "Step Properties"
+        },
+        {
+          "type": "webview",
+          "id": "taf.hardwareProperties",
+          "name": "Hardware Bindings"
+        },
+        {
+          "type": "webview",
+          "id": "taf.resourceProperties",
+          "name": "Resource Properties"
         }
       ]
     },
@@ -134,6 +243,13 @@
       "activitybar": [
         {
           "id": "taf-explorer",
+          "title": "TAF",
+          "icon": "media/taf.svg"
+        }
+      ],
+      "panel": [
+        {
+          "id": "taf-panel",
           "title": "TAF",
           "icon": "media/taf.svg"
         }

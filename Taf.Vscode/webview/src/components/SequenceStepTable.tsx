@@ -11,13 +11,14 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import type { SequenceStepRow } from '../models/sequence';
+import type { SequenceStepRow, StepColumnField } from '../models/sequence';
 import { iconForStep } from '../models/sequence';
 
 interface Props {
   rows: SequenceStepRow[];
   selectedId: string | null;
-  onSelect: (stepId: string) => void;
+  selectedField: StepColumnField | null;
+  onSelect: (stepId: string, field: StepColumnField) => void;
   onToggleExpand: (stepId: string) => void;
   onReorder: (stepId: string, targetStepId: string, position: 'before' | 'after') => void;
 }
@@ -46,7 +47,7 @@ function indentPx(level: number): number {
 function DropLine() {
   return (
     <tr className="drop-indicator-row" aria-hidden>
-      <td colSpan={5}>
+      <td colSpan={6}>
         <div className="drop-line" />
       </td>
     </tr>
@@ -63,16 +64,31 @@ function computeDropPosition(event: DragOverEvent): 'before' | 'after' {
   return activeMid < overMid ? 'before' : 'after';
 }
 
+function cellClass(
+  row: SequenceStepRow,
+  field: StepColumnField,
+  selectedId: string | null,
+  selectedField: StepColumnField | null
+): string {
+  const base = `col-${field}`;
+  if (selectedId === row.id && selectedField === field) {
+    return `${base} cell-selected`;
+  }
+  return base;
+}
+
 function SequenceRow({
   row,
   selectedId,
+  selectedField,
   onSelect,
   onToggleExpand,
   isDragging,
 }: {
   row: SequenceStepRow;
   selectedId: string | null;
-  onSelect: (stepId: string) => void;
+  selectedField: StepColumnField | null;
+  onSelect: (stepId: string, field: StepColumnField) => void;
   onToggleExpand: (stepId: string) => void;
   isDragging?: boolean;
 }) {
@@ -94,6 +110,8 @@ function SequenceRow({
     ? { transform: `translate3d(${draggable.transform.x}px, ${draggable.transform.y}px, 0)` }
     : undefined;
 
+  const rowSelected = selectedId === row.id;
+
   return (
     <tr
       ref={setRef}
@@ -101,18 +119,13 @@ function SequenceRow({
       data-row-id={row.id}
       className={[
         row.isEndMarker ? 'end-marker-row' : '',
-        selectedId === row.id ? 'selected' : '',
+        rowSelected ? 'row-active' : '',
         statusClass(row.status),
         row.isBlock ? 'block-row' : '',
         isDragging || draggable.isDragging ? 'dragging' : '',
       ]
         .filter(Boolean)
         .join(' ')}
-      onClick={() => {
-        if (!row.isEndMarker) {
-          onSelect(row.id);
-        }
-      }}
     >
       <td className="col-num">{row.isEndMarker ? '' : row.stepNumber}</td>
       <td className="col-icon">
@@ -144,26 +157,36 @@ function SequenceRow({
         )}
       </td>
       <td
-        className={['col-desc', row.isEndMarker ? 'end-row' : '', row.isBlock ? 'block-header' : ''].join(' ')}
-        style={{
-          paddingLeft: `${row.isBlock || row.isEndMarker ? indentPx(row.indentLevel) : indentPx(row.indentLevel) + 8}px`,
-          borderLeftWidth: row.indentLevel > 0 || row.isEndMarker ? '2px' : undefined,
-          borderLeftColor:
-            row.indentLevel > 0 || row.isEndMarker
-              ? 'var(--vscode-editorIndentGuide-activeBackground, #505050)'
-              : undefined,
-          borderLeftStyle: row.indentLevel > 0 || row.isEndMarker ? 'solid' : undefined,
-        }}
+        className={cellClass(row, 'name', selectedId, selectedField)}
+        style={{ paddingLeft: `${indentPx(row.indentLevel)}px` }}
+        onClick={() => !row.isEndMarker && onSelect(row.id, 'name')}
       >
-        {row.description}
+        {row.name}
       </td>
-      <td className="col-lib">{row.isEndMarker ? '' : row.library}</td>
-      <td className="col-status">{row.isEndMarker ? '' : row.status}</td>
+      <td
+        className={cellClass(row, 'settings', selectedId, selectedField)}
+        onClick={() => !row.isEndMarker && onSelect(row.id, 'settings')}
+      >
+        {row.settings || '—'}
+      </td>
+      <td
+        className={cellClass(row, 'description', selectedId, selectedField)}
+        onClick={() => !row.isEndMarker && onSelect(row.id, 'description')}
+      >
+        {row.descriptionText || '—'}
+      </td>
     </tr>
   );
 }
 
-export function SequenceStepTable({ rows, selectedId, onSelect, onToggleExpand, onReorder }: Props) {
+export function SequenceStepTable({
+  rows,
+  selectedId,
+  selectedField,
+  onSelect,
+  onToggleExpand,
+  onReorder,
+}: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<DropIndicator>(null);
   const dropIndicatorRef = useRef<DropIndicator>(null);
@@ -227,9 +250,9 @@ export function SequenceStepTable({ rows, selectedId, onSelect, onToggleExpand, 
             <tr>
               <th className="col-num">#</th>
               <th className="col-icon"> </th>
-              <th className="col-desc">Description</th>
-              <th className="col-lib">Module</th>
-              <th className="col-status">Status</th>
+              <th className="col-name">Name</th>
+              <th className="col-settings">Settings</th>
+              <th className="col-description">Description</th>
             </tr>
           </thead>
           <tbody>
@@ -239,6 +262,7 @@ export function SequenceStepTable({ rows, selectedId, onSelect, onToggleExpand, 
                 <SequenceRow
                   row={row}
                   selectedId={selectedId}
+                  selectedField={selectedField}
                   onSelect={onSelect}
                   onToggleExpand={onToggleExpand}
                   isDragging={activeId === row.id}
@@ -257,9 +281,9 @@ export function SequenceStepTable({ rows, selectedId, onSelect, onToggleExpand, 
                   <td className="col-icon">
                     <span className="step-icon">{iconForStep(activeRow.nodeType, activeRow.library)}</span>
                   </td>
-                  <td className="col-desc">{activeRow.description}</td>
-                  <td className="col-lib">{activeRow.library}</td>
-                  <td className="col-status">{activeRow.status}</td>
+                  <td className="col-name">{activeRow.name}</td>
+                  <td className="col-settings">{activeRow.settings}</td>
+                  <td className="col-description">{activeRow.descriptionText}</td>
                 </tr>
               </tbody>
             </table>

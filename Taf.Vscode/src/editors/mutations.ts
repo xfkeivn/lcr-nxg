@@ -1,6 +1,6 @@
 import type { Argument, KeywordCall, StepNodeType, TestCaseIr, TestStep } from '../types/ir';
 
-export type StepSection = 'setup' | 'steps' | 'teardown';
+export type StepSection = 'setup' | 'steps' | 'teardown' | 'meta';
 
 export function getSectionSteps(ir: TestCaseIr, section: StepSection): TestStep[] {
   switch (section) {
@@ -8,6 +8,8 @@ export function getSectionSteps(ir: TestCaseIr, section: StepSection): TestStep[
       return ir.setup ?? [];
     case 'teardown':
       return ir.teardown ?? [];
+    case 'meta':
+      return [];
     default:
       return ir.steps;
   }
@@ -20,6 +22,8 @@ export function setSectionSteps(ir: TestCaseIr, section: StepSection, steps: Tes
       break;
     case 'teardown':
       ir.teardown = steps;
+      break;
+    case 'meta':
       break;
     default:
       ir.steps = steps;

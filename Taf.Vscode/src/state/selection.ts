@@ -1,19 +1,50 @@
 import * as vscode from 'vscode';
+import type { MetaField, StepColumnField, StepSection } from '../types/ir';
 
-/** Shared selection state between sequence editor and Step Properties panel. */
+export type SelectionTarget =
+  | { kind: 'step'; stepId: string; field: StepColumnField; section: StepSection }
+  | { kind: 'meta'; field: MetaField };
 
-let selectedStepId: string | null = null;
+let selection: SelectionTarget | null = null;
 let selectedStep: unknown = null;
 
 const onChangeEmitter = new vscode.EventEmitter<void>();
 export const onSelectionChanged = onChangeEmitter.event;
 
-export function setSelectedStep(stepId: string | null, step: unknown): void {
-  selectedStepId = stepId;
+export function setStepSelection(
+  stepId: string,
+  step: unknown,
+  field: StepColumnField,
+  section: StepSection
+): void {
+  selection = { kind: 'step', stepId, field, section };
   selectedStep = step;
   onChangeEmitter.fire();
 }
 
+export function setMetaSelection(field: MetaField): void {
+  selection = { kind: 'meta', field };
+  selectedStep = null;
+  onChangeEmitter.fire();
+}
+
+export function clearSelection(): void {
+  selection = null;
+  selectedStep = null;
+  onChangeEmitter.fire();
+}
+
+export function getSelection(): {
+  selection: SelectionTarget | null;
+  step: unknown;
+} {
+  return { selection, step: selectedStep };
+}
+
+/** @deprecated use getSelection */
 export function getSelectedStep(): { stepId: string | null; step: unknown } {
-  return { stepId: selectedStepId, step: selectedStep };
+  if (selection?.kind === 'step') {
+    return { stepId: selection.stepId, step: selectedStep };
+  }
+  return { stepId: null, step: null };
 }

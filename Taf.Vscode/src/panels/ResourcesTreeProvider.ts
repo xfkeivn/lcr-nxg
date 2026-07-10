@@ -1,17 +1,20 @@
 import * as vscode from 'vscode';
-import type { ResourceElementRef } from '../resources/types';
+import type { ResourceAliasConfig, ResourceElementRef } from '../resources/types';
 import {
   findResourceManifests,
+  isAliasBound,
+  loadManifestFile,
+} from '../resources/resourceManager';
+import {
   iconForKind,
   loadAlias,
   loadElementsForAlias,
-  loadManifest,
   typeLabel,
 } from '../resources/resourceLoader';
 
 type NodeKind =
   | 'root'
-  | 'manifest'
+  | 'hint'
   | 'alias'
   | 'category'
   | 'message'
@@ -26,6 +29,7 @@ export class ResourceTreeItem extends vscode.TreeItem {
     collapsibleState: vscode.TreeItemCollapsibleState,
     public readonly manifestUri?: vscode.Uri,
     public readonly aliasName?: string,
+    public readonly aliasConfig?: ResourceAliasConfig,
     public readonly element?: ResourceElementRef,
     public readonly categoryName?: string
   ) {
@@ -43,8 +47,13 @@ export class ResourceTreeItem extends vscode.TreeItem {
     } else if (nodeKind === 'alias' && aliasName) {
       this.iconPath = iconForResourceType(aliasName);
       this.contextValue = 'resourceAlias';
-    } else if (nodeKind === 'manifest') {
-      this.iconPath = new vscode.ThemeIcon('folder-library');
+      this.command = {
+        command: 'taf.selectResource',
+        title: 'Select Resource',
+        arguments: [this],
+      };
+    } else if (nodeKind === 'hint') {
+      this.iconPath = new vscode.ThemeIcon('info');
     } else if (nodeKind === 'category') {
       this.iconPath = new vscode.ThemeIcon('folder');
     }
@@ -56,6 +65,8 @@ function iconForResourceType(alias: string): vscode.ThemeIcon {
   if (alias.startsWith('LIN.')) return new vscode.ThemeIcon('plug');
   if (alias.startsWith('UDS.')) return new vscode.ThemeIcon('server-environment');
   if (alias.startsWith('XCP.')) return new vscode.ThemeIcon('graph-line');
+  if (alias.startsWith('SOMEIP.')) return new vscode.ThemeIcon('cloud');
+  if (alias.startsWith('DDS.')) return new vscode.ThemeIcon('symbol-interface');
   return new vscode.ThemeIcon('file-binary');
 }
 
@@ -82,37 +93,52 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
       const manifests = await findResourceManifests();
       if (!manifests.length) {
         return [
-          new ResourceTreeItem('empty', 'root', '未找到 resources/resources.json', vscode.TreeItemCollapsibleState.None),
+          new ResourceTreeItem(
+            'hint',
+            'hint',
+            '暂无资源，点击 + 添加',
+            vscode.TreeItemCollapsibleState.None
+          ),
         ];
       }
-      return manifests.map((uri) => {
-        const label = vscode.workspace.asRelativePath(vscode.Uri.joinPath(uri, '..'));
-        return new ResourceTreeItem(
-          `manifest:${uri.toString()}`,
-          'manifest',
-          label,
-          vscode.TreeItemCollapsibleState.Expanded,
-          uri
-        );
-      });
-    }
-
-    if (element.nodeKind === 'manifest' && element.manifestUri) {
-      const { manifest } = await loadManifest(element.manifestUri);
-      return Object.keys(manifest.aliases).map((aliasName) => {
-        const cfg = manifest.aliases[aliasName];
-        return new ResourceTreeItem(
-          `alias:${element.manifestUri!.toString()}:${aliasName}`,
+      const manifestUri = manifests[0];
+      const manifest = await loadManifestFile(manifestUri);
+      const aliases = Object.entries(manifest.aliases);
+      if (!aliases.length) {
+        return [
+          new ResourceTreeItem(
+            'hint',
+            'hint',
+            '暂无资源，点击 + 添加',
+            vscode.TreeItemCollapsibleState.None
+          ),
+        ];
+      }
+      return aliases.map(([aliasName, cfg]) =>
+        new ResourceTreeItem(
+          `alias:${manifestUri.toString()}:${aliasName}`,
           'alias',
-          `${aliasName} (${typeLabel(cfg.type)})`,
-          vscode.TreeItemCollapsibleState.Expanded,
-          element.manifestUri,
-          aliasName
-        );
+          aliasName,
+          isAliasBound(cfg)
+            ? vscode.TreeItemCollapsibleState.Expanded
+            : vscode.TreeItemCollapsibleState.None,
+          manifestUri,
+          aliasName,
+          cfg
+        )
+      ).map((item) => {
+        const cfg = item.aliasConfig!;
+        item.description = isAliasBound(cfg)
+          ? `${typeLabel(cfg.type)} · ${cfg.file}`
+          : `${typeLabel(cfg.type)} · 未绑定文件`;
+        return item;
       });
     }
 
     if (element.nodeKind === 'alias' && element.manifestUri && element.aliasName) {
+      if (!element.aliasConfig || !isAliasBound(element.aliasConfig)) {
+        return [];
+      }
       const loaded = await loadAlias(element.manifestUri, element.aliasName);
       if (!loaded) {
         return [];
@@ -127,6 +153,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             vscode.TreeItemCollapsibleState.Expanded,
             element.manifestUri,
             element.aliasName,
+            element.aliasConfig,
             undefined,
             'Messages'
           ),
@@ -141,6 +168,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             vscode.TreeItemCollapsibleState.Expanded,
             element.manifestUri,
             element.aliasName,
+            element.aliasConfig,
             undefined,
             'Frames'
           ),
@@ -156,6 +184,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
               vscode.TreeItemCollapsibleState.Expanded,
               element.manifestUri,
               element.aliasName,
+              element.aliasConfig,
               undefined,
               cat
             )
@@ -171,6 +200,39 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
               vscode.TreeItemCollapsibleState.Expanded,
               element.manifestUri,
               element.aliasName,
+              element.aliasConfig,
+              undefined,
+              cat
+            )
+        );
+      }
+      if (type === 'someip') {
+        return ['Services', 'Events', 'Fields'].map(
+          (cat) =>
+            new ResourceTreeItem(
+              `${element.nodeId}:cat:${cat}`,
+              'category',
+              cat,
+              vscode.TreeItemCollapsibleState.Collapsed,
+              element.manifestUri,
+              element.aliasName,
+              element.aliasConfig,
+              undefined,
+              cat
+            )
+        );
+      }
+      if (type === 'dds') {
+        return ['Topics', 'Types'].map(
+          (cat) =>
+            new ResourceTreeItem(
+              `${element.nodeId}:cat:${cat}`,
+              'category',
+              cat,
+              vscode.TreeItemCollapsibleState.Collapsed,
+              element.manifestUri,
+              element.aliasName,
+              element.aliasConfig,
               undefined,
               cat
             )
@@ -206,6 +268,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
               signals.length ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None,
               element.manifestUri,
               element.aliasName,
+              element.aliasConfig,
               msgEl
             )
           );
@@ -229,7 +292,8 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             frameName,
             vscode.TreeItemCollapsibleState.Expanded,
             element.manifestUri,
-            element.aliasName
+            element.aliasName,
+            element.aliasConfig
           )
         );
       }
@@ -253,6 +317,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             vscode.TreeItemCollapsibleState.None,
             element.manifestUri,
             element.aliasName,
+            element.aliasConfig,
             el
           )
         );
@@ -271,6 +336,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             vscode.TreeItemCollapsibleState.None,
             element.manifestUri,
             element.aliasName,
+            element.aliasConfig,
             el
           )
         );
@@ -289,6 +355,7 @@ export class ResourcesTreeProvider implements vscode.TreeDataProvider<ResourceTr
             vscode.TreeItemCollapsibleState.None,
             element.manifestUri,
             element.aliasName,
+            element.aliasConfig,
             el
           )
         );

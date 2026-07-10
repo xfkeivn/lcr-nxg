@@ -29,20 +29,12 @@
         Log    Gateway ready
     END
     Diagnostic Session Control    0x03
+    Should Be Equal    ${LOGIN_OK}    ${TRUE}
+    Log    开始登录测试
     FOR    ${i}    IN RANGE    3
         Log    Retry ${i}
     END
-    Should Be Equal    ${LOGIN_OK}    ${TRUE}
-    Log    开始登录测试
     Fail    演示失败高亮（Simulate Run 在此停止）
-    FOR    ${i}    IN RANGE    3
-    END
-    FOR    ${i}    IN RANGE    3
-    END
-    FOR    ${i}    IN RANGE    3
-    END
-    FOR    ${i}    IN RANGE    3
-    END
     FOR    ${i}    IN RANGE    3
     END
     IF    ${condition}
