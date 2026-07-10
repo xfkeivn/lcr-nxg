@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { TestCaseIr, TestStep, WebviewToExtensionMessage, Argument } from '../types/ir';
 import { setSelectedStep } from '../state/selection';
-import { reorderAmongSiblings } from '../sync/treeUtils';
+import { moveStepRelative } from '../sync/treeUtils';
 import { applyIrChange } from './applyIrChange';
 import {
   createStep,
@@ -14,13 +14,14 @@ import {
   flattenSteps,
   type StepSection,
 } from './mutations';
-
-const DIST_SUBPATH = ['webview', 'dist'];
+import { escapeInlineScript, loadWebviewBundle, missingBundleHtml } from './webviewAssets';
 
 export function getSequenceWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
-  const dist = vscode.Uri.joinPath(extensionUri, ...DIST_SUBPATH);
-  const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(dist, 'assets', 'index.js'));
-  const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(dist, 'assets', 'style.css'));
+  const bundle = loadWebviewBundle(extensionUri);
+  if (!bundle) {
+    return missingBundleHtml();
+  }
+
   const nonce = getNonce();
 
   return `<!DOCTYPE html>
@@ -29,21 +30,18 @@ export function getSequenceWebviewHtml(webview: vscode.Webview, extensionUri: vs
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}' ${webview.cspSource}; font-src ${webview.cspSource}; img-src ${webview.cspSource} data:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="stylesheet" href="${styleUri}" />
+  <style nonce="${nonce}">
+${bundle.style}
+  </style>
   <title>TAF Sequence Editor</title>
 </head>
 <body>
   <div id="root"><p class="loading">加载序列表…</p></div>
-  <script nonce="${nonce}" src="${scriptUri}"></script>
+  <script nonce="${nonce}">
+${escapeInlineScript(bundle.script)}
+  </script>
 </body>
 </html>`;
-}
-
-export function getWebviewOptions(extensionUri: vscode.Uri): vscode.WebviewOptions {
-  return {
-    enableScripts: true,
-    localResourceRoots: [vscode.Uri.joinPath(extensionUri, ...DIST_SUBPATH)],
-  };
 }
 
 export function bindSequenceEditor(
@@ -51,7 +49,7 @@ export function bindSequenceEditor(
   panel: vscode.WebviewPanel,
   document: vscode.TextDocument
 ): void {
-  panel.webview.options = getWebviewOptions(context.extensionUri);
+  let mutating = false;
 
   const updateWebview = () => {
     panel.webview.postMessage({ type: 'load', document: parseDocument(document) });
@@ -61,6 +59,9 @@ export function bindSequenceEditor(
 
   subs.push(
     vscode.workspace.onDidChangeTextDocument((e) => {
+      if (mutating) {
+        return;
+      }
       if (e.document.uri.toString() === document.uri.toString()) {
         updateWebview();
       }
@@ -74,6 +75,9 @@ export function bindSequenceEditor(
           updateWebview();
           break;
         case 'selectStep': {
+          if (msg.stepId.endsWith('__end')) {
+            break;
+          }
           const ir = parseDocument(document);
           const step = findStep(ir, msg.stepId);
           setSelectedStep(msg.stepId, step);
@@ -87,7 +91,12 @@ export function bindSequenceEditor(
         case 'moveStep':
         case 'reorderStep':
         case 'updateKeyword':
-          await applyMutation(document.uri, msg, panel);
+          mutating = true;
+          try {
+            await applyMutation(document.uri, msg, panel);
+          } finally {
+            mutating = false;
+          }
           break;
         case 'simulateRun':
           await simulateExecution(panel, parseDocument(document));
@@ -134,6 +143,7 @@ async function applyMutation(
   msg: WebviewToExtensionMessage,
   panel: vscode.WebviewPanel
 ): Promise<void> {
+  const syncRobot = msg.type !== 'toggleExpand';
   const ir = await applyIrChange(
     tcaseUri,
     (ir) => {
@@ -142,7 +152,7 @@ async function applyMutation(
       switch (msg.type) {
         case 'toggleExpand': {
           const step = findStep(ir, msg.stepId);
-          if (step) {
+          if (step && isBlockNode(step.nodeType)) {
             step.metadata = step.metadata ?? {};
             step.metadata.ui = step.metadata.ui ?? {};
             step.metadata.ui.expanded = !(step.metadata.ui.expanded ?? true);
@@ -169,6 +179,9 @@ async function applyMutation(
           break;
         }
         case 'deleteStep': {
+          if (msg.stepId.endsWith('__end')) {
+            break;
+          }
           const steps = deleteFromTree(getSectionSteps(ir, section), msg.stepId);
           setSectionSteps(ir, section, steps);
           break;
@@ -180,7 +193,12 @@ async function applyMutation(
         }
         case 'reorderStep': {
           const steps = getSectionSteps(ir, section);
-          const result = reorderAmongSiblings(steps, msg.stepId, msg.targetStepId);
+          const result = moveStepRelative(
+            steps,
+            msg.stepId,
+            msg.targetStepId,
+            msg.position ?? 'before'
+          );
           if (result.changed) {
             setSectionSteps(ir, section, result.steps);
           }
@@ -195,9 +213,13 @@ async function applyMutation(
         }
       }
     },
-    false
+    { refreshPanel: false, syncRobot }
   );
   panel.webview.postMessage({ type: 'load', document: ir });
+}
+
+function isBlockNode(nodeType: TestStep['nodeType']): boolean {
+  return ['If', 'For', 'While', 'Sequence', 'ElseIf', 'Else'].includes(nodeType);
 }
 
 async function simulateExecution(panel: vscode.WebviewPanel, ir: TestCaseIr): Promise<void> {

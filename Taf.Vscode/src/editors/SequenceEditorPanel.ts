@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { bindSequenceEditor } from './sequenceEditorCore';
+import { getDistResourceRoots } from './webviewAssets';
 import { getActiveTcaseUri, setActiveTcaseUri } from '../state/activeEditor';
 
 const panelType = 'tafSequenceEditor';
@@ -36,7 +37,7 @@ export async function openSequenceEditorPanel(
     {
       enableScripts: true,
       retainContextWhenHidden: true,
-      localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'webview', 'dist')],
+      localResourceRoots: getDistResourceRoots(context.extensionUri),
     }
   );
 

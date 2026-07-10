@@ -19,6 +19,69 @@
   },
   "setup": [
     {
+      "id": "step-1783672003030",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "New step",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783672033687",
+      "nodeType": "If",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Run Keyword If",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "expression"
+          }
+        ]
+      },
+      "children": [
+        {
+          "id": "step-1783672040323",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Log",
+            "arguments": [
+              {
+                "value": "New step",
+                "valueType": "literal"
+              }
+            ]
+          }
+        },
+        {
+          "id": "step-1783672041637",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Log",
+            "arguments": [
+              {
+                "value": "New step",
+                "valueType": "literal"
+              }
+            ]
+          }
+        }
+      ],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
       "id": "setup-1",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -34,64 +97,6 @@
     }
   ],
   "steps": [
-    {
-      "id": "step-1783661023041",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "UDS",
-        "name": "Clear DTC",
-        "arguments": [
-          {
-            "value": "",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783661021987",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "UDS",
-        "name": "Clear DTC",
-        "arguments": []
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783661710844",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "XCP",
-        "name": "Read Variable",
-        "arguments": [
-          {
-            "value": "${XCP.Engine.CoolantTemp}",
-            "valueType": "variable"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        },
-        "resourceRef": {
-          "alias": "XCP.Engine.CoolantTemp",
-          "kind": "CoolantTemp",
-          "elementKind": "measurement"
-        }
-      },
-      "comment": "XCP.Engine.CoolantTemp — degC"
-    },
     {
       "id": "step-1783661020980",
       "nodeType": "Keyword",
@@ -131,68 +136,6 @@
       }
     },
     {
-      "id": "import-2",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "UDS",
-        "name": "Diagnostic Session Control",
-        "arguments": [
-          {
-            "value": "0x03",
-            "valueType": "literal"
-          }
-        ]
-      }
-    },
-    {
-      "id": "step-1783663964211",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "UDS",
-        "name": "Diagnostic Session Control",
-        "arguments": [
-          {
-            "value": "0x03",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
-      "id": "step-1783663950394",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "XCP",
-        "name": "Write Variable",
-        "arguments": [
-          {
-            "value": "${XCP.Engine.IgnitionAngle}",
-            "valueType": "variable"
-          },
-          {
-            "value": "0",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        },
-        "resourceRef": {
-          "alias": "XCP.Engine.IgnitionAngle",
-          "kind": "IgnitionAngle",
-          "elementKind": "characteristic"
-        }
-      },
-      "comment": "XCP.Engine.IgnitionAngle — deg"
-    },
-    {
       "id": "step-1783663949819",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -222,29 +165,23 @@
       "comment": "XCP.Engine.FuelMap — %"
     },
     {
-      "id": "step-1783661707501",
+      "id": "step-1783663964211",
       "nodeType": "Keyword",
       "keywordCall": {
-        "library": "XCP",
-        "name": "Read Variable",
+        "library": "UDS",
+        "name": "Diagnostic Session Control",
         "arguments": [
           {
-            "value": "${XCP.Engine.EngSpeed}",
-            "valueType": "variable"
+            "value": "0x03",
+            "valueType": "literal"
           }
         ]
       },
       "metadata": {
         "ui": {
           "expanded": true
-        },
-        "resourceRef": {
-          "alias": "XCP.Engine.EngSpeed",
-          "kind": "EngSpeed",
-          "elementKind": "measurement"
         }
-      },
-      "comment": "XCP.Engine.EngSpeed — rpm"
+      }
     },
     {
       "id": "step-1783661788376",
@@ -282,6 +219,56 @@
         }
       },
       "comment": "CAN.Gateway.EngineMsg.EngineTemp — degC"
+    },
+    {
+      "id": "step-1783661710844",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Read Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.CoolantTemp}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.CoolantTemp",
+          "kind": "CoolantTemp",
+          "elementKind": "measurement"
+        }
+      },
+      "comment": "XCP.Engine.CoolantTemp — degC"
+    },
+    {
+      "id": "step-1783661707501",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Read Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.EngSpeed}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.EngSpeed",
+          "kind": "EngSpeed",
+          "elementKind": "measurement"
+        }
+      },
+      "comment": "XCP.Engine.EngSpeed — rpm"
     },
     {
       "id": "step-1783661700352",
@@ -404,27 +391,33 @@
       }
     },
     {
-      "id": "step-1783660993881",
+      "id": "step-1783663950394",
       "nodeType": "Keyword",
       "keywordCall": {
-        "library": "BuiltIn",
-        "name": "Should Be Equal",
+        "library": "XCP",
+        "name": "Write Variable",
         "arguments": [
           {
-            "value": "${actual}",
+            "value": "${XCP.Engine.IgnitionAngle}",
             "valueType": "variable"
           },
           {
-            "value": "${expected}",
-            "valueType": "variable"
+            "value": "0",
+            "valueType": "literal"
           }
         ]
       },
       "metadata": {
         "ui": {
           "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.IgnitionAngle",
+          "kind": "IgnitionAngle",
+          "elementKind": "characteristic"
         }
-      }
+      },
+      "comment": "XCP.Engine.IgnitionAngle — deg"
     },
     {
       "id": "step-1783660990028",
@@ -446,17 +439,26 @@
       }
     },
     {
-      "id": "import-1",
+      "id": "step-1783660993881",
       "nodeType": "Keyword",
       "keywordCall": {
         "library": "BuiltIn",
-        "name": "Log",
+        "name": "Should Be Equal",
         "arguments": [
           {
-            "value": "开始登录测试",
-            "valueType": "literal"
+            "value": "${actual}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${expected}",
+            "valueType": "variable"
           }
         ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
       }
     },
     {
@@ -508,8 +510,22 @@
       ],
       "metadata": {
         "ui": {
-          "expanded": true
+          "expanded": false
         }
+      }
+    },
+    {
+      "id": "import-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Diagnostic Session Control",
+        "arguments": [
+          {
+            "value": "0x03",
+            "valueType": "literal"
+          }
+        ]
       }
     },
     {
@@ -547,7 +563,7 @@
       ],
       "metadata": {
         "ui": {
-          "expanded": true
+          "expanded": false
         }
       }
     },
@@ -570,6 +586,20 @@
       }
     },
     {
+      "id": "import-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始登录测试",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
       "id": "import-6",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -581,6 +611,146 @@
             "valueType": "literal"
           }
         ]
+      }
+    },
+    {
+      "id": "step-1783671997595",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783671999551",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783671999907",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783672009955",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783672010236",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783672014907",
+      "nodeType": "If",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Run Keyword If",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "expression"
+          }
+        ]
+      },
+      "children": [],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
       }
     }
   ],

@@ -9,6 +9,7 @@ import type { KeywordCall } from '../types/ir';
 export class StepPropertiesProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'taf.stepProperties';
   private view?: vscode.WebviewView;
+  private renderTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -23,6 +24,10 @@ export class StepPropertiesProvider implements vscode.WebviewViewProvider {
 
     webviewView.onDidDispose(() => {
       this.view = undefined;
+      if (this.renderTimer) {
+        clearTimeout(this.renderTimer);
+        this.renderTimer = undefined;
+      }
     });
 
     const changeSub = onSelectionChanged(() => this.render());
@@ -48,6 +53,16 @@ export class StepPropertiesProvider implements vscode.WebviewViewProvider {
   }
 
   private render(): void {
+    if (!this.view) {
+      return;
+    }
+    if (this.renderTimer) {
+      clearTimeout(this.renderTimer);
+    }
+    this.renderTimer = setTimeout(() => this.renderNow(), 50);
+  }
+
+  private renderNow(): void {
     if (!this.view) {
       return;
     }

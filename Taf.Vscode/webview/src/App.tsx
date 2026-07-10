@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onMessage, postMessage, getState, setState } from './bridge/vscode';
 import type { TestCaseIr, StepStatus } from './models/sequence';
-import { flattenToRows, type StepSection } from './models/sequence';
+import { flattenToRows, toggleStepExpandedInIr, type StepSection } from './models/sequence';
 import { SequenceStepTable } from './components/SequenceStepTable';
 import { StepToolbar } from './components/StepToolbar';
 
@@ -60,6 +60,21 @@ export default function App() {
     setState({ selectedStepId: stepId, activeSection: section });
     postMessage({ type: 'selectStep', stepId });
   }, [section]);
+
+  const handleToggleExpand = useCallback(
+    (stepId: string) => {
+      setDoc((prev) => {
+        if (!prev) {
+          return prev;
+        }
+        const next = structuredClone(prev) as TestCaseIr;
+        toggleStepExpandedInIr(next, stepId, section);
+        return next;
+      });
+      postMessage({ type: 'toggleExpand', stepId, section });
+    },
+    [section]
+  );
 
   const withSection = useCallback(
     <T extends object>(payload: T): T & { section: StepSection } => ({ ...payload, section }),
@@ -123,9 +138,9 @@ export default function App() {
         rows={rows}
         selectedId={selectedId}
         onSelect={handleSelect}
-        onToggleExpand={(stepId) => postMessage({ type: 'toggleExpand', stepId })}
-        onReorder={(stepId, targetStepId) =>
-          postMessage(withSection({ type: 'reorderStep', stepId, targetStepId }))
+        onToggleExpand={handleToggleExpand}
+        onReorder={(stepId, targetStepId, position) =>
+          postMessage(withSection({ type: 'reorderStep', stepId, targetStepId, position }))
         }
       />
       <footer className="footer">

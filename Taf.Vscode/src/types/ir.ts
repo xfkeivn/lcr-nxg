@@ -56,12 +56,12 @@ export type StepSection = 'setup' | 'steps' | 'teardown';
 export type WebviewToExtensionMessage =
   | { type: 'ready' }
   | { type: 'selectStep'; stepId: string }
-  | { type: 'toggleExpand'; stepId: string }
+  | { type: 'toggleExpand'; stepId: string; section?: StepSection }
   | { type: 'toggleSkip'; stepId: string }
   | { type: 'insertStep'; afterId: string | null; nodeType: StepNodeType; section?: StepSection }
   | { type: 'deleteStep'; stepId: string; section?: StepSection }
   | { type: 'moveStep'; stepId: string; direction: 'up' | 'down'; section?: StepSection }
-  | { type: 'reorderStep'; stepId: string; targetStepId: string; section?: StepSection }
+  | { type: 'reorderStep'; stepId: string; targetStepId: string; position?: 'before' | 'after'; section?: StepSection }
   | { type: 'updateKeyword'; stepId: string; keywordCall: KeywordCall }
   | { type: 'simulateRun' };
 

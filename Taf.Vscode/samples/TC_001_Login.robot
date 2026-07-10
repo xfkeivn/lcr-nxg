@@ -1,7 +1,6 @@
 *** Settings ***
     Documentation        验证合法用户登录流程
-    Library        UDS
-    Library        CAN
+    Library        XCP
 
 *** Variables ***
 
@@ -9,34 +8,44 @@
 用户登录验证
     [Tags]    smoke    P0
     [Documentation]    验证合法用户登录流程
-    [Setup]    Log    准备测试环境
+    [Setup]    Run Keywords    Log    New step    AND    IF    ${condition}    AND    Log    New step    AND    Log    New step    AND    END    AND    Log    准备测试环境
     [Teardown]    Log    清理测试环境
-    Clear DTC    
-    Clear DTC
-    Read Variable    ${XCP.Engine.CoolantTemp}
     Read DTC    
     Diagnostic Session Control    0x03
-    Diagnostic Session Control    0x03
-    Diagnostic Session Control    0x03
-    Write Variable    ${XCP.Engine.IgnitionAngle}    0
     Write Variable    ${XCP.Engine.FuelMap}    0
-    Read Variable    ${XCP.Engine.EngSpeed}
+    Diagnostic Session Control    0x03
     Assert Signal    ${CAN.Ch0}    ${CAN.Gateway.EngineMsg}    ${CAN.Gateway.EngineMsg.EngineTemp}    > 0
+    Read Variable    ${XCP.Engine.CoolantTemp}
+    Read Variable    ${XCP.Engine.EngSpeed}
     Assert Signal    ${CAN.Ch0}    ${CAN.Gateway.EngineMsg}    ${CAN.Gateway.EngineMsg.EngineTemp}    > 0
     Assert Signal    ${CAN.Ch0}    ${CAN.Gateway.EngineMsg}    ${CAN.Gateway.EngineMsg.EngineSpeed}    > 0
     Run Keyword If    ${condition}    Log    matched
     Should Be True    ${condition}
-    Should Be Equal    ${actual}    ${expected}
+    Write Variable    ${XCP.Engine.IgnitionAngle}    0
     Log    message
-    Log    开始登录测试
+    Should Be Equal    ${actual}    ${expected}
     IF    ${GATEWAY_READY} == True
         Assert Signal    EngineSpeed    > 0
         Log    Gateway ready
     END
+    Diagnostic Session Control    0x03
     FOR    ${i}    IN RANGE    3
         Log    Retry ${i}
     END
     Should Be Equal    ${LOGIN_OK}    ${TRUE}
+    Log    开始登录测试
     Fail    演示失败高亮（Simulate Run 在此停止）
+    FOR    ${i}    IN RANGE    3
+    END
+    FOR    ${i}    IN RANGE    3
+    END
+    FOR    ${i}    IN RANGE    3
+    END
+    FOR    ${i}    IN RANGE    3
+    END
+    FOR    ${i}    IN RANGE    3
+    END
+    IF    ${condition}
+    END
 
 *** Keywords ***

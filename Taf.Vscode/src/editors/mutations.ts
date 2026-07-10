@@ -73,19 +73,74 @@ export function insertAfter(
   afterId: string | null,
   newStep: TestStep
 ): TestStep[] {
-  const copy = [...steps];
   if (afterId === null) {
-    copy.push(newStep);
-    return copy;
+    return [...steps, newStep];
   }
-  const idx = copy.findIndex((s) => s.id === afterId);
+
+  const loc = findStepInTree(steps, afterId);
+  if (!loc) {
+    return [...steps, newStep];
+  }
+
+  if (isBlockStep(loc.step)) {
+    const children = [...(loc.step.children ?? [])];
+    children.push(newStep);
+    return setChildrenAt(steps, loc.step.id, children);
+  }
+
+  const container = [...loc.container];
+  container.splice(loc.index + 1, 0, newStep);
+  return loc.parent === null ? container : replaceContainerInTree(steps, loc.container, container);
+}
+
+function findStepInTree(
+  steps: TestStep[],
+  id: string,
+  container: TestStep[] = steps,
+  parent: TestStep[] | null = null
+): { container: TestStep[]; index: number; parent: TestStep[] | null; step: TestStep } | null {
+  const idx = container.findIndex((s) => s.id === id);
   if (idx >= 0) {
-    copy.splice(idx + 1, 0, newStep);
-    return copy;
+    return { container, index: idx, parent, step: container[idx] };
   }
-  return copy.map((s) =>
-    s.children ? { ...s, children: insertAfter(s.children, afterId, newStep) } : s
+  for (const s of container) {
+    if (s.children) {
+      const found = findStepInTree(steps, id, s.children, s.children);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+function setChildrenAt(steps: TestStep[], blockId: string, children: TestStep[]): TestStep[] {
+  return steps.map((s) => {
+    if (s.id === blockId) {
+      return { ...s, children, metadata: { ...s.metadata, ui: { ...s.metadata?.ui, expanded: true } } };
+    }
+    if (s.children) {
+      return { ...s, children: setChildrenAt(s.children, blockId, children) };
+    }
+    return s;
+  });
+}
+
+function replaceContainerInTree(
+  steps: TestStep[],
+  oldContainer: TestStep[],
+  newContainer: TestStep[]
+): TestStep[] {
+  if (steps === oldContainer) {
+    return newContainer;
+  }
+  return steps.map((s) =>
+    s.children ? { ...s, children: replaceContainerInTree(s.children, oldContainer, newContainer) } : s
   );
+}
+
+function isBlockStep(step: TestStep): boolean {
+  return ['If', 'For', 'While', 'Sequence', 'ElseIf', 'Else'].includes(step.nodeType);
 }
 
 export function deleteFromTree(steps: TestStep[], id: string): TestStep[] {
@@ -111,16 +166,46 @@ export function moveInTree(steps: TestStep[], id: string, direction: 'up' | 'dow
 }
 
 export function createStep(nodeType: StepNodeType, keywordCall?: KeywordCall): TestStep {
+  const id = `step-${Date.now()}`;
+  if (nodeType === 'If') {
+    return {
+      id,
+      nodeType: 'If',
+      keywordCall: keywordCall ?? {
+        library: 'BuiltIn',
+        name: 'Run Keyword If',
+        arguments: [{ value: '${condition}', valueType: 'expression' }],
+      },
+      children: [],
+      metadata: { ui: { expanded: true } },
+    };
+  }
+  if (nodeType === 'For') {
+    return {
+      id,
+      nodeType: 'For',
+      keywordCall: keywordCall ?? {
+        library: 'BuiltIn',
+        name: 'FOR',
+        arguments: [
+          { value: '${i}', valueType: 'variable' },
+          { value: 'IN RANGE  3', valueType: 'literal' },
+        ],
+      },
+      children: [],
+      metadata: { ui: { expanded: true } },
+    };
+  }
   return {
-    id: `step-${Date.now()}`,
+    id,
     nodeType,
     keywordCall:
       keywordCall ??
       (nodeType === 'Keyword'
         ? { library: 'BuiltIn', name: 'Log', arguments: [{ value: 'New step', valueType: 'literal' }] }
         : undefined),
-    children: ['If', 'For', 'Sequence'].includes(nodeType) ? [] : undefined,
-    metadata: { ui: { expanded: true } },
+    children: ['Sequence'].includes(nodeType) ? [] : undefined,
+    metadata: isBlockStep({ nodeType } as TestStep) ? { ui: { expanded: true } } : undefined,
   };
 }
 

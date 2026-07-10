@@ -12,6 +12,8 @@ export type StepNodeType =
 
 export type StepStatus = 'Normal' | 'Skip' | 'Pass' | 'Fail' | 'Running';
 
+export const BLOCK_NODE_TYPES: StepNodeType[] = ['If', 'For', 'While', 'Sequence', 'ElseIf', 'Else'];
+
 export interface Argument {
   name?: string;
   value: string;
@@ -51,6 +53,7 @@ export interface TestCaseIr {
 export type StepSection = 'setup' | 'steps' | 'teardown';
 
 export interface SequenceStepRow {
+  rowKey: string;
   id: string;
   stepNumber: string;
   nodeType: StepNodeType;
@@ -59,9 +62,16 @@ export interface SequenceStepRow {
   status: StepStatus;
   indentLevel: number;
   parentId: string | null;
+  blockId: string | null;
   hasChildren: boolean;
+  isCollapsible: boolean;
   expanded: boolean;
   isBlock: boolean;
+  isEndMarker: boolean;
+}
+
+export function isBlockType(nodeType: StepNodeType): boolean {
+  return BLOCK_NODE_TYPES.includes(nodeType);
 }
 
 export function isStepSkipped(step: TestStep): boolean {
@@ -85,6 +95,51 @@ export function stepDescription(step: TestStep): string {
   return step.nodeType;
 }
 
+export function blockHeaderDescription(step: TestStep): string {
+  if (step.nodeType === 'If' || step.nodeType === 'ElseIf') {
+    const cond = step.keywordCall?.arguments[0]?.value ?? '${condition}';
+    return `IF  ${cond}`;
+  }
+  if (step.nodeType === 'For') {
+    const a = step.keywordCall?.arguments ?? [];
+    const v = a[0]?.value ?? '${i}';
+    const range = a[1]?.value?.replace(/^IN RANGE\s+/i, '') ?? '3';
+    return `FOR  ${v}  IN RANGE  ${range}`;
+  }
+  if (step.nodeType === 'While') {
+    const cond = step.keywordCall?.arguments[0]?.value ?? '${condition}';
+    return `WHILE  ${cond}`;
+  }
+  return stepDescription(step);
+}
+
+export function findStepInIr(steps: TestStep[], id: string): TestStep | null {
+  for (const step of steps) {
+    if (step.id === id) {
+      return step;
+    }
+    if (step.children) {
+      const found = findStepInIr(step.children, id);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
+export function toggleStepExpandedInIr(ir: TestCaseIr, stepId: string, section: StepSection): boolean {
+  const steps =
+    section === 'setup' ? ir.setup ?? [] : section === 'teardown' ? ir.teardown ?? [] : ir.steps;
+  const step = findStepInIr(steps, stepId);
+  if (!step || !isBlockType(step.nodeType)) {
+    return false;
+  }
+  const next = !(step.metadata?.ui?.expanded ?? true);
+  step.metadata = { ...step.metadata, ui: { ...step.metadata?.ui, expanded: next } };
+  return next;
+}
+
 export function flattenToRows(
   steps: TestStep[],
   execStatus: Record<string, StepStatus>,
@@ -92,11 +147,13 @@ export function flattenToRows(
   parentId: string | null = null
 ): SequenceStepRow[] {
   const rows: SequenceStepRow[] = [];
+  const indentLevel = prefix.split('.').filter(Boolean).length;
+
   steps.forEach((step, index) => {
     const num = prefix ? `${prefix}.${index + 1}` : `${index + 1}`;
     const expanded = step.metadata?.ui?.expanded ?? true;
-    const hasChildren = (step.children?.length ?? 0) > 0;
-    const isBlock = ['If', 'For', 'While', 'Sequence', 'ElseIf', 'Else'].includes(step.nodeType);
+    const childCount = step.children?.length ?? 0;
+    const isBlock = isBlockType(step.nodeType);
 
     let status: StepStatus = execStatus[step.id] ?? 'Normal';
     if (status === 'Normal' && isStepSkipped(step)) {
@@ -104,27 +161,57 @@ export function flattenToRows(
     }
 
     rows.push({
+      rowKey: `${num}::${step.id}`,
       id: step.id,
       stepNumber: num,
       nodeType: step.nodeType,
-      description: stepDescription(step),
+      description: isBlock ? blockHeaderDescription(step) : stepDescription(step),
       library: step.keywordCall?.library ?? (isBlock ? 'Flow' : '—'),
       status,
-      indentLevel: prefix.split('.').filter(Boolean).length,
+      indentLevel,
       parentId,
-      hasChildren,
+      blockId: parentId,
+      hasChildren: isBlock || childCount > 0,
+      isCollapsible: isBlock,
       expanded,
       isBlock,
+      isEndMarker: false,
     });
 
-    if (hasChildren && expanded) {
-      rows.push(...flattenToRows(step.children!, execStatus, num, step.id));
+    if (isBlock && expanded) {
+      if (childCount > 0) {
+        rows.push(...flattenToRows(step.children!, execStatus, num, step.id));
+      }
+      rows.push({
+        rowKey: `${num}::${step.id}::end`,
+        id: `${step.id}__end`,
+        stepNumber: '',
+        nodeType: 'Comment',
+        description: 'END',
+        library: 'Flow',
+        status: 'Normal',
+        indentLevel,
+        parentId: step.id,
+        blockId: step.id,
+        hasChildren: false,
+        isCollapsible: false,
+        expanded: true,
+        isBlock: false,
+        isEndMarker: true,
+      });
     }
   });
   return rows;
 }
 
-export function iconForStep(nodeType: StepNodeType, library: string): string {
+export function iconForStep(
+  nodeType: StepNodeType,
+  library: string,
+  isEndMarker = false
+): string {
+  if (isEndMarker) {
+    return '⊣';
+  }
   if (library === 'UDS') return '◆';
   if (library === 'CAN') return '⬡';
   if (nodeType === 'If' || nodeType === 'ElseIf' || nodeType === 'Else') return '⎇';
