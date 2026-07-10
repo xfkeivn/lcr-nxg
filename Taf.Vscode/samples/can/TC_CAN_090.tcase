@@ -1,0 +1,136 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_CAN_090",
+  "name": "CAN ParkingMsg.ParkDistanceRear 信号验证",
+  "tags": [
+    "can",
+    "dbc",
+    "gateway",
+    "auto"
+  ],
+  "documentation": "验证 gateway.dbc 中 ParkingMsg.ParkDistanceRear（后方距离）信号值 >= 0",
+  "metadata": {
+    "author": "taf-generator",
+    "canDb": {
+      "file": "gateway.dbc",
+      "message": "ParkingMsg",
+      "messageId": "0x115",
+      "signal": "ParkDistanceRear",
+      "unit": "cm",
+      "range": [
+        0,
+        500
+      ]
+    }
+  },
+  "setup": [
+    {
+      "id": "TC_CAN_090-setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_090] 准备 CAN 通道 ${CAN.Ch0}",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_090-setup-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "DBC: gateway.dbc / ParkingMsg (0x115)",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "TC_CAN_090-step-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始验证 CAN.Gateway.ParkingMsg.ParkDistanceRear",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_090-step-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.ParkingMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.ParkingMsg.ParkDistanceRear}",
+            "valueType": "variable"
+          },
+          {
+            "value": ">= 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "resourceRef": {
+          "alias": "CAN.Gateway.ParkingMsg.ParkDistanceRear",
+          "kind": "ParkingMsg.ParkDistanceRear",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.ParkingMsg.ParkDistanceRear — cm"
+    },
+    {
+      "id": "TC_CAN_090-step-3",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "CAN.Gateway.ParkingMsg.ParkDistanceRear 断言通过: >= 0",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "TC_CAN_090-teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_090] CAN 信号验证完成",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

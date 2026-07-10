@@ -1,0 +1,72 @@
+/** TAF IR types (POC subset) — aligned with detailed-design.md DDR-1.1 */
+
+export type StepNodeType =
+  | 'Keyword'
+  | 'If'
+  | 'ElseIf'
+  | 'Else'
+  | 'For'
+  | 'While'
+  | 'Sequence'
+  | 'Setup'
+  | 'Teardown'
+  | 'Comment';
+
+export type StepStatus = 'Normal' | 'Skip' | 'Pass' | 'Fail' | 'Running';
+
+export interface Argument {
+  name?: string;
+  value: string;
+  valueType?: 'literal' | 'variable' | 'expression';
+}
+
+export interface KeywordCall {
+  library: string;
+  name: string;
+  arguments: Argument[];
+  assign?: string[];
+}
+
+export interface TestStep {
+  id: string;
+  nodeType: StepNodeType;
+  children?: TestStep[];
+  keywordCall?: KeywordCall;
+  comment?: string;
+  metadata?: {
+    ui?: { expanded?: boolean };
+    resourceRef?: { alias: string; kind: string; elementKind: string };
+  };
+}
+
+export interface TestCaseIr {
+  irVersion: string;
+  id: string;
+  name: string;
+  tags?: string[];
+  documentation?: string;
+  setup?: TestStep[];
+  steps: TestStep[];
+  teardown?: TestStep[];
+  metadata?: Record<string, unknown>;
+}
+
+export type StepSection = 'setup' | 'steps' | 'teardown';
+
+export type WebviewToExtensionMessage =
+  | { type: 'ready' }
+  | { type: 'selectStep'; stepId: string }
+  | { type: 'toggleExpand'; stepId: string }
+  | { type: 'toggleSkip'; stepId: string }
+  | { type: 'insertStep'; afterId: string | null; nodeType: StepNodeType; section?: StepSection }
+  | { type: 'deleteStep'; stepId: string; section?: StepSection }
+  | { type: 'moveStep'; stepId: string; direction: 'up' | 'down'; section?: StepSection }
+  | { type: 'reorderStep'; stepId: string; targetStepId: string; section?: StepSection }
+  | { type: 'updateKeyword'; stepId: string; keywordCall: KeywordCall }
+  | { type: 'simulateRun' };
+
+export type ExtensionToWebviewMessage =
+  | { type: 'load'; document: TestCaseIr; selectedStepId?: string }
+  | { type: 'stepSelected'; stepId: string; step: TestStep | null }
+  | { type: 'execState'; stepId: string; status: StepStatus }
+  | { type: 'execClear' };

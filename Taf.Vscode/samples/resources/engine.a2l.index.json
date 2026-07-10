@@ -1,0 +1,11 @@
+{
+  "characteristics": [
+    { "name": "FuelMap", "type": "CURVE", "unit": "%" },
+    { "name": "IgnitionAngle", "type": "VALUE", "unit": "deg" }
+  ],
+  "measurements": [
+    { "name": "EngSpeed", "type": "FLOAT", "unit": "rpm", "address": "0x40001000" },
+    { "name": "CoolantTemp", "type": "FLOAT", "unit": "degC", "address": "0x40001004" },
+    { "name": "ThrottlePos", "type": "UBYTE", "unit": "%", "address": "0x40001008" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run TAF Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/Taf.Vscode",
+        "${workspaceFolder}/Taf.Vscode/samples"
+      ],
+      "outFiles": ["${workspaceFolder}/Taf.Vscode/out/**/*.js"],
+      "preLaunchTask": "taf: build"
+    }
+  ]
+}

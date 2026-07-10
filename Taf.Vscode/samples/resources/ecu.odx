@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- POC placeholder — 实际解析由 Taf.Domain.Uds ODX Parser 完成 -->
+<ODX MODEL-VERSION="2.2.0">
+  <DIAG-LAYER-CONTAINER ID="Gateway_ECU">
+    <SHORT-NAME>Gateway_ECU</SHORT-NAME>
+    <LONG-NAME>Gateway ECU Diagnostic Database</LONG-NAME>
+  </DIAG-LAYER-CONTAINER>
+</ODX>

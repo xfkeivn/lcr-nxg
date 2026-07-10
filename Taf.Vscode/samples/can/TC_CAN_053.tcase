@@ -1,0 +1,136 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_CAN_053",
+  "name": "CAN HVACMsg.SetpointTemp 信号验证",
+  "tags": [
+    "can",
+    "dbc",
+    "gateway",
+    "auto"
+  ],
+  "documentation": "验证 gateway.dbc 中 HVACMsg.SetpointTemp（设定温度）信号值 >= 16",
+  "metadata": {
+    "author": "taf-generator",
+    "canDb": {
+      "file": "gateway.dbc",
+      "message": "HVACMsg",
+      "messageId": "0x10C",
+      "signal": "SetpointTemp",
+      "unit": "degC",
+      "range": [
+        16,
+        32
+      ]
+    }
+  },
+  "setup": [
+    {
+      "id": "TC_CAN_053-setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_053] 准备 CAN 通道 ${CAN.Ch0}",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_053-setup-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "DBC: gateway.dbc / HVACMsg (0x10C)",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "TC_CAN_053-step-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始验证 CAN.Gateway.HVACMsg.SetpointTemp",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_053-step-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.HVACMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.HVACMsg.SetpointTemp}",
+            "valueType": "variable"
+          },
+          {
+            "value": ">= 16",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "resourceRef": {
+          "alias": "CAN.Gateway.HVACMsg.SetpointTemp",
+          "kind": "HVACMsg.SetpointTemp",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.HVACMsg.SetpointTemp — degC"
+    },
+    {
+      "id": "TC_CAN_053-step-3",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "CAN.Gateway.HVACMsg.SetpointTemp 断言通过: >= 16",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "TC_CAN_053-teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_053] CAN 信号验证完成",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

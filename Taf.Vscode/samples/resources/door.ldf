@@ -1,0 +1,21 @@
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 19.2 kbps;
+
+Nodes {
+  Master: MasterNode, 5 ms, 0.1 ms;
+  Slaves: DoorECU;
+}
+
+Signals {
+  DoorOpen: 1, 0, DoorECU, MasterNode;
+  DoorLockState: 2, 0, DoorECU, MasterNode;
+}
+
+Frames {
+  DoorStatusFrame: 58, DoorECU, 2 {
+    DoorOpen, 0;
+    DoorLockState, 1;
+  }
+}

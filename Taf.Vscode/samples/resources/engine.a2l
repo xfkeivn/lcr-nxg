@@ -1,0 +1,17 @@
+/begin PROJECT Engine_Calibration "Engine XCP POC"
+  /begin MODULE Engine "Engine Module"
+    /begin CHARACTERISTIC
+      FuelMap
+      "Fuel map curve"
+      CURVE
+      0x40002000
+    /end CHARACTERISTIC
+    /begin MEASUREMENT
+      EngSpeed
+      "Engine speed"
+      FLOAT
+      rpm
+      0x40001000
+    /end MEASUREMENT
+  /end MODULE
+/end PROJECT

@@ -1,0 +1,136 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_CAN_051",
+  "name": "CAN TPMSMsg.TirePressureRL 信号验证",
+  "tags": [
+    "can",
+    "dbc",
+    "gateway",
+    "auto"
+  ],
+  "documentation": "验证 gateway.dbc 中 TPMSMsg.TirePressureRL（左后胎压）信号值 >= 0",
+  "metadata": {
+    "author": "taf-generator",
+    "canDb": {
+      "file": "gateway.dbc",
+      "message": "TPMSMsg",
+      "messageId": "0x10B",
+      "signal": "TirePressureRL",
+      "unit": "kPa",
+      "range": [
+        0,
+        500
+      ]
+    }
+  },
+  "setup": [
+    {
+      "id": "TC_CAN_051-setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_051] 准备 CAN 通道 ${CAN.Ch0}",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_051-setup-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "DBC: gateway.dbc / TPMSMsg (0x10B)",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "TC_CAN_051-step-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始验证 CAN.Gateway.TPMSMsg.TirePressureRL",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_051-step-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.TPMSMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.TPMSMsg.TirePressureRL}",
+            "valueType": "variable"
+          },
+          {
+            "value": ">= 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "resourceRef": {
+          "alias": "CAN.Gateway.TPMSMsg.TirePressureRL",
+          "kind": "TPMSMsg.TirePressureRL",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.TPMSMsg.TirePressureRL — kPa"
+    },
+    {
+      "id": "TC_CAN_051-step-3",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "CAN.Gateway.TPMSMsg.TirePressureRL 断言通过: >= 0",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "TC_CAN_051-teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_051] CAN 信号验证完成",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

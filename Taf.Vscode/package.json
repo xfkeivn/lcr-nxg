@@ -1,0 +1,156 @@
+{
+  "name": "taf-vscode",
+  "displayName": "TAF Test Automation",
+  "description": "POC: TestStand-style sequence step list editor for TAF",
+  "version": "0.4.0",
+  "publisher": "taf",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "categories": ["Other"],
+  "activationEvents": [
+    "onCommand:taf.openSequenceEditor",
+    "onCommand:taf.syncToRobot",
+    "onCommand:taf.syncFromRobot",
+    "onCommand:taf.insertKeyword",
+    "onCommand:taf.insertResourceElement",
+    "onView:taf.stepProperties",
+    "onView:taf.keywords",
+    "onView:taf.projectExplorer",
+    "onView:taf.resources"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "taf.openSequenceEditor",
+        "title": "TAF: Open Sequence Editor",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "taf.syncToRobot",
+        "title": "TAF: Sync to .robot"
+      },
+      {
+        "command": "taf.syncFromRobot",
+        "title": "TAF: Import from .robot"
+      },
+      {
+        "command": "taf.insertKeyword",
+        "title": "TAF: Insert Keyword"
+      },
+      {
+        "command": "taf.insertResourceElement",
+        "title": "TAF: Insert Resource Element"
+      },
+      {
+        "command": "taf.refreshProject",
+        "title": "TAF: Refresh Project Tree",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "taf.refreshResources",
+        "title": "TAF: Refresh Resources",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "taf.openSequenceEditor",
+          "when": "resourceExtname == .tcase",
+          "group": "navigation"
+        },
+        {
+          "command": "taf.syncToRobot",
+          "when": "resourceExtname == .tcase",
+          "group": "navigation"
+        },
+        {
+          "command": "taf.syncFromRobot",
+          "when": "resourceExtname == .tcase",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "taf.openSequenceEditor",
+          "when": "resourceExtname == .tcase",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "taf.refreshProject",
+          "when": "view == taf.projectExplorer",
+          "group": "navigation"
+        },
+        {
+          "command": "taf.refreshResources",
+          "when": "view == taf.resources",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "taf.insertKeyword",
+          "when": "view == taf.keywords && viewItem == keyword",
+          "group": "inline"
+        },
+        {
+          "command": "taf.insertResourceElement",
+          "when": "view == taf.resources && viewItem == resourceElement",
+          "group": "inline"
+        }
+      ]
+    },
+    "views": {
+      "taf-explorer": [
+        {
+          "id": "taf.projectExplorer",
+          "name": "Project"
+        },
+        {
+          "id": "taf.resources",
+          "name": "Resources"
+        },
+        {
+          "id": "taf.keywords",
+          "name": "Keywords"
+        },
+        {
+          "type": "webview",
+          "id": "taf.stepProperties",
+          "name": "Step Properties"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "taf-explorer",
+          "title": "TAF",
+          "icon": "media/taf.svg"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "npm run build:webview && npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "build:webview": "npm run build --prefix webview",
+    "install:all": "npm install && npm install --prefix webview"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

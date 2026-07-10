@@ -1,0 +1,136 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_CAN_086",
+  "name": "CAN CameraMsg.LaneOffset 信号验证",
+  "tags": [
+    "can",
+    "dbc",
+    "gateway",
+    "auto"
+  ],
+  "documentation": "验证 gateway.dbc 中 CameraMsg.LaneOffset（车道偏移）信号值 >= -200",
+  "metadata": {
+    "author": "taf-generator",
+    "canDb": {
+      "file": "gateway.dbc",
+      "message": "CameraMsg",
+      "messageId": "0x114",
+      "signal": "LaneOffset",
+      "unit": "cm",
+      "range": [
+        -200,
+        200
+      ]
+    }
+  },
+  "setup": [
+    {
+      "id": "TC_CAN_086-setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_086] 准备 CAN 通道 ${CAN.Ch0}",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_086-setup-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "DBC: gateway.dbc / CameraMsg (0x114)",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "TC_CAN_086-step-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始验证 CAN.Gateway.CameraMsg.LaneOffset",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_086-step-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.CameraMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.CameraMsg.LaneOffset}",
+            "valueType": "variable"
+          },
+          {
+            "value": ">= -200",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "resourceRef": {
+          "alias": "CAN.Gateway.CameraMsg.LaneOffset",
+          "kind": "CameraMsg.LaneOffset",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.CameraMsg.LaneOffset — cm"
+    },
+    {
+      "id": "TC_CAN_086-step-3",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "CAN.Gateway.CameraMsg.LaneOffset 断言通过: >= -200",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "TC_CAN_086-teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_086] CAN 信号验证完成",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

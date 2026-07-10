@@ -1,0 +1,603 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_001",
+  "name": "用户登录验证",
+  "tags": [
+    "smoke",
+    "P0"
+  ],
+  "documentation": "验证合法用户登录流程",
+  "metadata": {
+    "author": "taf-poc",
+    "requirements": [
+      {
+        "id": "REQ-1001",
+        "title": "用户登录",
+        "status": "Implemented"
+      }
+    ]
+  },
+  "setup": [
+    {
+      "id": "setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "准备测试环境",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "step-1783661023041",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Clear DTC",
+        "arguments": [
+          {
+            "value": "",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783661021987",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Clear DTC",
+        "arguments": []
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783661710844",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Read Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.CoolantTemp}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.CoolantTemp",
+          "kind": "CoolantTemp",
+          "elementKind": "measurement"
+        }
+      },
+      "comment": "XCP.Engine.CoolantTemp — degC"
+    },
+    {
+      "id": "step-1783661020980",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Read DTC",
+        "arguments": [
+          {
+            "value": "",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783661018587",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Diagnostic Session Control",
+        "arguments": [
+          {
+            "value": "0x03",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "import-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Diagnostic Session Control",
+        "arguments": [
+          {
+            "value": "0x03",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783663964211",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Diagnostic Session Control",
+        "arguments": [
+          {
+            "value": "0x03",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783663950394",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Write Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.IgnitionAngle}",
+            "valueType": "variable"
+          },
+          {
+            "value": "0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.IgnitionAngle",
+          "kind": "IgnitionAngle",
+          "elementKind": "characteristic"
+        }
+      },
+      "comment": "XCP.Engine.IgnitionAngle — deg"
+    },
+    {
+      "id": "step-1783663949819",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Write Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.FuelMap}",
+            "valueType": "variable"
+          },
+          {
+            "value": "0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.FuelMap",
+          "kind": "FuelMap",
+          "elementKind": "characteristic"
+        }
+      },
+      "comment": "XCP.Engine.FuelMap — %"
+    },
+    {
+      "id": "step-1783661707501",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "XCP",
+        "name": "Read Variable",
+        "arguments": [
+          {
+            "value": "${XCP.Engine.EngSpeed}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "XCP.Engine.EngSpeed",
+          "kind": "EngSpeed",
+          "elementKind": "measurement"
+        }
+      },
+      "comment": "XCP.Engine.EngSpeed — rpm"
+    },
+    {
+      "id": "step-1783661788376",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg.EngineTemp}",
+            "valueType": "variable"
+          },
+          {
+            "value": "> 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "CAN.Gateway.EngineMsg.EngineTemp",
+          "kind": "EngineMsg.EngineTemp",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.EngineMsg.EngineTemp — degC"
+    },
+    {
+      "id": "step-1783661700352",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg.EngineTemp}",
+            "valueType": "variable"
+          },
+          {
+            "value": "> 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "CAN.Gateway.EngineMsg.EngineTemp",
+          "kind": "EngineMsg.EngineTemp",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.EngineMsg.EngineTemp — degC"
+    },
+    {
+      "id": "step-1783661697024",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg.EngineSpeed}",
+            "valueType": "variable"
+          },
+          {
+            "value": "> 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "CAN.Gateway.EngineMsg.EngineSpeed",
+          "kind": "EngineMsg.EngineSpeed",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.EngineMsg.EngineSpeed — rpm"
+    },
+    {
+      "id": "step-1783660999081",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Run Keyword If",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          },
+          {
+            "value": "Log",
+            "valueType": "literal"
+          },
+          {
+            "value": "matched",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783660996863",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783660993881",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be Equal",
+        "arguments": [
+          {
+            "value": "${actual}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${expected}",
+            "valueType": "variable"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "step-1783660990028",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "message",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "import-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始登录测试",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "import-if-1783660217175-ude7",
+      "nodeType": "If",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Run Keyword If",
+        "arguments": [
+          {
+            "value": "${GATEWAY_READY} == True",
+            "valueType": "expression"
+          }
+        ]
+      },
+      "children": [
+        {
+          "id": "import-1",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "CAN",
+            "name": "Assert Signal",
+            "arguments": [
+              {
+                "value": "EngineSpeed",
+                "valueType": "literal"
+              },
+              {
+                "value": "> 0",
+                "valueType": "expression"
+              }
+            ]
+          }
+        },
+        {
+          "id": "import-2",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Log",
+            "arguments": [
+              {
+                "value": "Gateway ready",
+                "valueType": "literal"
+              }
+            ]
+          }
+        }
+      ],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "import-for-1783660217175-xw80",
+      "nodeType": "For",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "FOR",
+        "arguments": [
+          {
+            "value": "${i}",
+            "valueType": "variable"
+          },
+          {
+            "value": "IN RANGE  3",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "children": [
+        {
+          "id": "import-1",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Log",
+            "arguments": [
+              {
+                "value": "Retry ${i}",
+                "valueType": "literal"
+              }
+            ]
+          }
+        }
+      ],
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
+    },
+    {
+      "id": "import-5",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be Equal",
+        "arguments": [
+          {
+            "value": "${LOGIN_OK}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${TRUE}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "import-6",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Fail",
+        "arguments": [
+          {
+            "value": "演示失败高亮（Simulate Run 在此停止）",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "清理测试环境",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

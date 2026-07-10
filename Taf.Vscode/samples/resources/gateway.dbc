@@ -1,0 +1,162 @@
+VERSION ""
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+
+BS_:
+
+BU_: Gateway ECU
+
+BO_ 256 EngineMsg: 8 Gateway
+ SG_ EngineSpeed : 0|16@1+ (1,0) [0|8000] "rpm" Gateway
+ SG_ EngineTemp : 16|8@1+ (1,-40) [-40|215] "degC" Gateway
+ SG_ EngineLoad : 24|8@1+ (1,0) [0|100] "%" Gateway
+ SG_ ThrottlePos : 32|8@1+ (1,0) [0|100] "%" Gateway
+
+BO_ 512 GatewayStatus: 4 Gateway
+ SG_ GatewayReady : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ BusActive : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ErrorFlag : 2|1@1+ (1,0) [0|1] "" Gateway
+ SG_ WakeUpSource : 8|8@1+ (1,0) [0|255] "" Gateway
+
+BO_ 257 VehicleSpeedMsg: 8 Gateway
+ SG_ VehicleSpeed : 0|16@1+ (1,0) [0|300] "km/h" Gateway
+ SG_ WheelSpeedFL : 16|16@1+ (1,0) [0|300] "km/h" Gateway
+ SG_ WheelSpeedFR : 32|16@1+ (1,0) [0|300] "km/h" Gateway
+ SG_ Odometer : 48|16@1+ (1,0) [0|999999] "km" Gateway
+
+BO_ 258 BrakeMsg: 6 Gateway
+ SG_ BrakePressure : 0|16@1+ (1,0) [0|250] "bar" Gateway
+ SG_ ABSActive : 16|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ParkingBrake : 17|1@1+ (1,0) [0|1] "" Gateway
+ SG_ BrakePedalPos : 24|8@1+ (1,0) [0|100] "%" Gateway
+
+BO_ 259 SteerMsg: 8 Gateway
+ SG_ SteerAngle : 0|16@1+ (1,-720) [-720|720] "deg" Gateway
+ SG_ SteerTorque : 16|16@1+ (1,0) [0|50] "Nm" Gateway
+ SG_ SteerSpeed : 32|16@1+ (1,0) [0|1000] "deg/s" Gateway
+ SG_ EPSStatus : 48|8@1+ (1,0) [0|15] "" Gateway
+
+BO_ 260 BatteryMsg: 8 Gateway
+ SG_ BatteryVoltage : 0|16@1+ (0.1,0) [0|1000] "V" Gateway
+ SG_ BatteryCurrent : 16|16@1+ (1,-500) [-500|500] "A" Gateway
+ SG_ SOC : 32|8@1+ (1,0) [0|100] "%" Gateway
+ SG_ SOH : 40|8@1+ (1,0) [0|100] "%" Gateway
+
+BO_ 261 ClimateMsg: 6 Gateway
+ SG_ CabinTemp : 0|8@1+ (1,-40) [-40|80] "degC" Gateway
+ SG_ ACCompressor : 8|1@1+ (1,0) [0|1] "" Gateway
+ SG_ FanSpeed : 16|8@1+ (1,0) [0|100] "%" Gateway
+ SG_ DefrostActive : 24|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 262 DoorMsg: 4 Gateway
+ SG_ DoorFL : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ DoorFR : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ DoorRL : 2|1@1+ (1,0) [0|1] "" Gateway
+ SG_ DoorRR : 3|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 263 LightMsg: 4 Gateway
+ SG_ HeadLight : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ TailLight : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ TurnSignalL : 2|1@1+ (1,0) [0|1] "" Gateway
+ SG_ TurnSignalR : 3|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 264 ADASMsg: 8 Gateway
+ SG_ ACCActive : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ LaneKeep : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ TargetDistance : 8|16@1+ (1,0) [0|200] "m" Gateway
+ SG_ FCWLevel : 24|4@1+ (1,0) [0|3] "" Gateway
+
+BO_ 265 TransMsg: 6 Gateway
+ SG_ GearPosition : 0|4@1+ (1,0) [0|15] "" Gateway
+ SG_ TransTemp : 8|8@1+ (1,-40) [-40|215] "degC" Gateway
+ SG_ TransSpeed : 16|16@1+ (1,0) [0|8000] "rpm" Gateway
+ SG_ ClutchStatus : 32|2@1+ (1,0) [0|3] "" Gateway
+
+BO_ 266 FuelMsg: 4 Gateway
+ SG_ FuelLevel : 0|8@1+ (1,0) [0|100] "%" Gateway
+ SG_ FuelRate : 8|16@1+ (1,0) [0|100] "L/h" Gateway
+ SG_ FuelPressure : 24|16@1+ (1,0) [0|1000] "kPa" Gateway
+ SG_ FuelTemp : 40|8@1+ (1,-40) [-40|120] "degC" Gateway
+
+BO_ 267 TPMSMsg: 8 Gateway
+ SG_ TirePressureFL : 0|16@1+ (1,0) [0|500] "kPa" Gateway
+ SG_ TirePressureFR : 16|16@1+ (1,0) [0|500] "kPa" Gateway
+ SG_ TirePressureRL : 32|16@1+ (1,0) [0|500] "kPa" Gateway
+ SG_ TirePressureRR : 48|16@1+ (1,0) [0|500] "kPa" Gateway
+
+BO_ 268 HVACMsg: 6 Gateway
+ SG_ SetpointTemp : 0|8@1+ (1,-40) [16|32] "degC" Gateway
+ SG_ RecircMode : 8|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ACMode : 9|2@1+ (1,0) [0|3] "" Gateway
+ SG_ BlowerLevel : 16|4@1+ (1,0) [0|7] "" Gateway
+
+BO_ 269 SeatMsg: 4 Gateway
+ SG_ SeatHeatFL : 0|2@1+ (1,0) [0|3] "" Gateway
+ SG_ SeatHeatFR : 2|2@1+ (1,0) [0|3] "" Gateway
+ SG_ SeatVentFL : 4|2@1+ (1,0) [0|3] "" Gateway
+ SG_ SeatVentFR : 6|2@1+ (1,0) [0|3] "" Gateway
+
+BO_ 270 MirrorMsg: 4 Gateway
+ SG_ MirrorFoldL : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ MirrorFoldR : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ MirrorHeat : 2|1@1+ (1,0) [0|1] "" Gateway
+ SG_ MirrorDim : 3|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 271 WiperMsg: 4 Gateway
+ SG_ WiperSpeed : 0|4@1+ (1,0) [0|5] "" Gateway
+ SG_ WasherActive : 4|1@1+ (1,0) [0|1] "" Gateway
+ SG_ RainSensor : 8|8@1+ (1,0) [0|255] "" Gateway
+ SG_ WiperPark : 16|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 272 ABSMsg: 6 Gateway
+ SG_ ABSEnabled : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ABSFault : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ WheelSlipFL : 8|8@1+ (1,0) [0|100] "%" Gateway
+ SG_ WheelSlipFR : 16|8@1+ (1,0) [0|100] "%" Gateway
+
+BO_ 273 ESPMsg: 6 Gateway
+ SG_ ESPEnabled : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ESPIntervene : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ YawRate : 8|16@1+ (1,-100) [-100|100] "deg/s" Gateway
+ SG_ LatAccel : 24|16@1+ (1,-20) [-20|20] "m/s2" Gateway
+
+BO_ 274 AirbagMsg: 4 Gateway
+ SG_ AirbagReady : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ SeatbeltFL : 1|1@1+ (1,0) [0|1] "" Gateway
+ SG_ SeatbeltFR : 2|1@1+ (1,0) [0|1] "" Gateway
+ SG_ CrashDetected : 3|1@1+ (1,0) [0|1] "" Gateway
+
+BO_ 275 RadarMsg: 8 Gateway
+ SG_ ObjDistance1 : 0|16@1+ (1,0) [0|250] "m" Gateway
+ SG_ ObjSpeed1 : 16|16@1+ (1,0) [0|300] "km/h" Gateway
+ SG_ ObjDistance2 : 32|16@1+ (1,0) [0|250] "m" Gateway
+ SG_ RadarStatus : 48|8@1+ (1,0) [0|255] "" Gateway
+
+BO_ 276 CameraMsg: 4 Gateway
+ SG_ LaneDetected : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ LaneOffset : 8|16@1+ (1,-200) [-200|200] "cm" Gateway
+ SG_ CameraFault : 24|1@1+ (1,0) [0|1] "" Gateway
+ SG_ CameraStatus : 25|3@1+ (1,0) [0|7] "" Gateway
+
+BO_ 277 ParkingMsg: 6 Gateway
+ SG_ ParkAssistActive : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ ParkDistanceRear : 8|16@1+ (1,0) [0|500] "cm" Gateway
+ SG_ ParkDistanceFront : 24|16@1+ (1,0) [0|500] "cm" Gateway
+ SG_ ParkMode : 40|4@1+ (1,0) [0|15] "" Gateway
+
+BO_ 278 PowerMsg: 8 Gateway
+ SG_ KL15 : 0|1@1+ (1,0) [0|1] "" Gateway
+ SG_ KL30Voltage : 8|16@1+ (0.01,0) [0|20] "V" Gateway
+ SG_ SleepRequest : 24|1@1+ (1,0) [0|1] "" Gateway
+ SG_ PowerMode : 32|4@1+ (1,0) [0|15] "" Gateway
+
+BO_ 279 DiagMsg: 8 Gateway
+ SG_ DiagSession : 0|8@1+ (1,0) [0|255] "" Gateway
+ SG_ SecurityLevel : 8|8@1+ (1,0) [0|255] "" Gateway
+ SG_ CommActive : 16|1@1+ (1,0) [0|1] "" Gateway
+ SG_ NMState : 24|8@1+ (1,0) [0|255] "" Gateway

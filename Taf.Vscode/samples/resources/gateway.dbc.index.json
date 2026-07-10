@@ -1,0 +1,879 @@
+{
+  "messages": [
+    {
+      "name": "EngineMsg",
+      "id": "0x100",
+      "comment": "发动机状态",
+      "signals": [
+        {
+          "name": "EngineSpeed",
+          "unit": "rpm",
+          "comment": "发动机转速",
+          "min": 0,
+          "max": 8000
+        },
+        {
+          "name": "EngineTemp",
+          "unit": "degC",
+          "comment": "冷却液温度",
+          "min": -40,
+          "max": 215
+        },
+        {
+          "name": "EngineLoad",
+          "unit": "%",
+          "comment": "发动机负荷",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "ThrottlePos",
+          "unit": "%",
+          "comment": "节气门开度",
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "GatewayStatus",
+      "id": "0x200",
+      "comment": "网关状态",
+      "signals": [
+        {
+          "name": "GatewayReady",
+          "unit": "",
+          "comment": "网关就绪标志",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "BusActive",
+          "unit": "",
+          "comment": "总线激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ErrorFlag",
+          "unit": "",
+          "comment": "错误标志",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "WakeUpSource",
+          "unit": "",
+          "comment": "唤醒源",
+          "min": 0,
+          "max": 255
+        }
+      ]
+    },
+    {
+      "name": "VehicleSpeedMsg",
+      "id": "0x101",
+      "comment": "车速信息",
+      "signals": [
+        {
+          "name": "VehicleSpeed",
+          "unit": "km/h",
+          "comment": "车速",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "name": "WheelSpeedFL",
+          "unit": "km/h",
+          "comment": "左前轮速",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "name": "WheelSpeedFR",
+          "unit": "km/h",
+          "comment": "右前轮速",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "name": "Odometer",
+          "unit": "km",
+          "comment": "里程表",
+          "min": 0,
+          "max": 999999
+        }
+      ]
+    },
+    {
+      "name": "BrakeMsg",
+      "id": "0x102",
+      "comment": "制动系统",
+      "signals": [
+        {
+          "name": "BrakePressure",
+          "unit": "bar",
+          "comment": "制动压力",
+          "min": 0,
+          "max": 250
+        },
+        {
+          "name": "ABSActive",
+          "unit": "",
+          "comment": "ABS激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ParkingBrake",
+          "unit": "",
+          "comment": "驻车制动",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "BrakePedalPos",
+          "unit": "%",
+          "comment": "制动踏板位置",
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "SteerMsg",
+      "id": "0x103",
+      "comment": "转向系统",
+      "signals": [
+        {
+          "name": "SteerAngle",
+          "unit": "deg",
+          "comment": "方向盘转角",
+          "min": -720,
+          "max": 720
+        },
+        {
+          "name": "SteerTorque",
+          "unit": "Nm",
+          "comment": "转向扭矩",
+          "min": 0,
+          "max": 50
+        },
+        {
+          "name": "SteerSpeed",
+          "unit": "deg/s",
+          "comment": "转向角速度",
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "name": "EPSStatus",
+          "unit": "",
+          "comment": "EPS状态",
+          "min": 0,
+          "max": 15
+        }
+      ]
+    },
+    {
+      "name": "BatteryMsg",
+      "id": "0x104",
+      "comment": "高压电池",
+      "signals": [
+        {
+          "name": "BatteryVoltage",
+          "unit": "V",
+          "comment": "电池电压",
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "name": "BatteryCurrent",
+          "unit": "A",
+          "comment": "电池电流",
+          "min": -500,
+          "max": 500
+        },
+        {
+          "name": "SOC",
+          "unit": "%",
+          "comment": "荷电状态",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "SOH",
+          "unit": "%",
+          "comment": "健康状态",
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "ClimateMsg",
+      "id": "0x105",
+      "comment": "空调气候",
+      "signals": [
+        {
+          "name": "CabinTemp",
+          "unit": "degC",
+          "comment": " cabin温度",
+          "min": -40,
+          "max": 80
+        },
+        {
+          "name": "ACCompressor",
+          "unit": "",
+          "comment": "压缩机状态",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "FanSpeed",
+          "unit": "%",
+          "comment": "风扇转速",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "DefrostActive",
+          "unit": "",
+          "comment": "除霜激活",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "DoorMsg",
+      "id": "0x106",
+      "comment": "车门状态",
+      "signals": [
+        {
+          "name": "DoorFL",
+          "unit": "",
+          "comment": "左前门",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "DoorFR",
+          "unit": "",
+          "comment": "右前门",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "DoorRL",
+          "unit": "",
+          "comment": "左后门",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "DoorRR",
+          "unit": "",
+          "comment": "右后门",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "LightMsg",
+      "id": "0x107",
+      "comment": "灯光控制",
+      "signals": [
+        {
+          "name": "HeadLight",
+          "unit": "",
+          "comment": "前大灯",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "TailLight",
+          "unit": "",
+          "comment": "尾灯",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "TurnSignalL",
+          "unit": "",
+          "comment": "左转向灯",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "TurnSignalR",
+          "unit": "",
+          "comment": "右转向灯",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "ADASMsg",
+      "id": "0x108",
+      "comment": "ADAS功能",
+      "signals": [
+        {
+          "name": "ACCActive",
+          "unit": "",
+          "comment": "ACC激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "LaneKeep",
+          "unit": "",
+          "comment": "车道保持",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "TargetDistance",
+          "unit": "m",
+          "comment": "目标距离",
+          "min": 0,
+          "max": 200
+        },
+        {
+          "name": "FCWLevel",
+          "unit": "",
+          "comment": "前碰撞预警等级",
+          "min": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "name": "TransMsg",
+      "id": "0x109",
+      "comment": "变速箱",
+      "signals": [
+        {
+          "name": "GearPosition",
+          "unit": "",
+          "comment": "挡位",
+          "min": 0,
+          "max": 15
+        },
+        {
+          "name": "TransTemp",
+          "unit": "degC",
+          "comment": "变速箱油温",
+          "min": -40,
+          "max": 215
+        },
+        {
+          "name": "TransSpeed",
+          "unit": "rpm",
+          "comment": "输入轴转速",
+          "min": 0,
+          "max": 8000
+        },
+        {
+          "name": "ClutchStatus",
+          "unit": "",
+          "comment": "离合器状态",
+          "min": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "name": "FuelMsg",
+      "id": "0x10A",
+      "comment": "燃油系统",
+      "signals": [
+        {
+          "name": "FuelLevel",
+          "unit": "%",
+          "comment": "燃油液位",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "FuelRate",
+          "unit": "L/h",
+          "comment": "瞬时油耗",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "FuelPressure",
+          "unit": "kPa",
+          "comment": "燃油压力",
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "name": "FuelTemp",
+          "unit": "degC",
+          "comment": "燃油温度",
+          "min": -40,
+          "max": 120
+        }
+      ]
+    },
+    {
+      "name": "TPMSMsg",
+      "id": "0x10B",
+      "comment": "胎压监测",
+      "signals": [
+        {
+          "name": "TirePressureFL",
+          "unit": "kPa",
+          "comment": "左前胎压",
+          "min": 0,
+          "max": 500
+        },
+        {
+          "name": "TirePressureFR",
+          "unit": "kPa",
+          "comment": "右前胎压",
+          "min": 0,
+          "max": 500
+        },
+        {
+          "name": "TirePressureRL",
+          "unit": "kPa",
+          "comment": "左后胎压",
+          "min": 0,
+          "max": 500
+        },
+        {
+          "name": "TirePressureRR",
+          "unit": "kPa",
+          "comment": "右后胎压",
+          "min": 0,
+          "max": 500
+        }
+      ]
+    },
+    {
+      "name": "HVACMsg",
+      "id": "0x10C",
+      "comment": "HVAC控制",
+      "signals": [
+        {
+          "name": "SetpointTemp",
+          "unit": "degC",
+          "comment": "设定温度",
+          "min": 16,
+          "max": 32
+        },
+        {
+          "name": "RecircMode",
+          "unit": "",
+          "comment": "内循环模式",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ACMode",
+          "unit": "",
+          "comment": "AC模式",
+          "min": 0,
+          "max": 3
+        },
+        {
+          "name": "BlowerLevel",
+          "unit": "",
+          "comment": "鼓风机档位",
+          "min": 0,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "name": "SeatMsg",
+      "id": "0x10D",
+      "comment": "座椅调节",
+      "signals": [
+        {
+          "name": "SeatHeatFL",
+          "unit": "",
+          "comment": "左前座椅加热",
+          "min": 0,
+          "max": 3
+        },
+        {
+          "name": "SeatHeatFR",
+          "unit": "",
+          "comment": "右前座椅加热",
+          "min": 0,
+          "max": 3
+        },
+        {
+          "name": "SeatVentFL",
+          "unit": "",
+          "comment": "左前座椅通风",
+          "min": 0,
+          "max": 3
+        },
+        {
+          "name": "SeatVentFR",
+          "unit": "",
+          "comment": "右前座椅通风",
+          "min": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "name": "MirrorMsg",
+      "id": "0x10E",
+      "comment": "后视镜",
+      "signals": [
+        {
+          "name": "MirrorFoldL",
+          "unit": "",
+          "comment": "左镜折叠",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "MirrorFoldR",
+          "unit": "",
+          "comment": "右镜折叠",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "MirrorHeat",
+          "unit": "",
+          "comment": "后视镜加热",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "MirrorDim",
+          "unit": "",
+          "comment": "防眩目",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "WiperMsg",
+      "id": "0x10F",
+      "comment": "雨刮系统",
+      "signals": [
+        {
+          "name": "WiperSpeed",
+          "unit": "",
+          "comment": "雨刮速度",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "name": "WasherActive",
+          "unit": "",
+          "comment": "喷水激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "RainSensor",
+          "unit": "",
+          "comment": "雨量传感器",
+          "min": 0,
+          "max": 255
+        },
+        {
+          "name": "WiperPark",
+          "unit": "",
+          "comment": "雨刮归位",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "ABSMsg",
+      "id": "0x110",
+      "comment": "ABS系统",
+      "signals": [
+        {
+          "name": "ABSEnabled",
+          "unit": "",
+          "comment": "ABS使能",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ABSFault",
+          "unit": "",
+          "comment": "ABS故障",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "WheelSlipFL",
+          "unit": "%",
+          "comment": "左前滑移率",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "WheelSlipFR",
+          "unit": "%",
+          "comment": "右前滑移率",
+          "min": 0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "name": "ESPMsg",
+      "id": "0x111",
+      "comment": "ESP稳定",
+      "signals": [
+        {
+          "name": "ESPEnabled",
+          "unit": "",
+          "comment": "ESP使能",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ESPIntervene",
+          "unit": "",
+          "comment": "ESP介入",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "YawRate",
+          "unit": "deg/s",
+          "comment": "横摆角速度",
+          "min": -100,
+          "max": 100
+        },
+        {
+          "name": "LatAccel",
+          "unit": "m/s2",
+          "comment": "横向加速度",
+          "min": -20,
+          "max": 20
+        }
+      ]
+    },
+    {
+      "name": "AirbagMsg",
+      "id": "0x112",
+      "comment": "安全气囊",
+      "signals": [
+        {
+          "name": "AirbagReady",
+          "unit": "",
+          "comment": "气囊就绪",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "SeatbeltFL",
+          "unit": "",
+          "comment": "左前安全带",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "SeatbeltFR",
+          "unit": "",
+          "comment": "右前安全带",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "CrashDetected",
+          "unit": "",
+          "comment": "碰撞检测",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "name": "RadarMsg",
+      "id": "0x113",
+      "comment": "毫米波雷达",
+      "signals": [
+        {
+          "name": "ObjDistance1",
+          "unit": "m",
+          "comment": "目标1距离",
+          "min": 0,
+          "max": 250
+        },
+        {
+          "name": "ObjSpeed1",
+          "unit": "km/h",
+          "comment": "目标1速度",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "name": "ObjDistance2",
+          "unit": "m",
+          "comment": "目标2距离",
+          "min": 0,
+          "max": 250
+        },
+        {
+          "name": "RadarStatus",
+          "unit": "",
+          "comment": "雷达状态",
+          "min": 0,
+          "max": 255
+        }
+      ]
+    },
+    {
+      "name": "CameraMsg",
+      "id": "0x114",
+      "comment": "摄像头",
+      "signals": [
+        {
+          "name": "LaneDetected",
+          "unit": "",
+          "comment": "车道线检测",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "LaneOffset",
+          "unit": "cm",
+          "comment": "车道偏移",
+          "min": -200,
+          "max": 200
+        },
+        {
+          "name": "CameraFault",
+          "unit": "",
+          "comment": "摄像头故障",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "CameraStatus",
+          "unit": "",
+          "comment": "摄像头状态",
+          "min": 0,
+          "max": 7
+        }
+      ]
+    },
+    {
+      "name": "ParkingMsg",
+      "id": "0x115",
+      "comment": "泊车辅助",
+      "signals": [
+        {
+          "name": "ParkAssistActive",
+          "unit": "",
+          "comment": "泊车辅助激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "ParkDistanceRear",
+          "unit": "cm",
+          "comment": "后方距离",
+          "min": 0,
+          "max": 500
+        },
+        {
+          "name": "ParkDistanceFront",
+          "unit": "cm",
+          "comment": "前方距离",
+          "min": 0,
+          "max": 500
+        },
+        {
+          "name": "ParkMode",
+          "unit": "",
+          "comment": "泊车模式",
+          "min": 0,
+          "max": 15
+        }
+      ]
+    },
+    {
+      "name": "PowerMsg",
+      "id": "0x116",
+      "comment": "电源管理",
+      "signals": [
+        {
+          "name": "KL15",
+          "unit": "",
+          "comment": "点火状态",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "KL30Voltage",
+          "unit": "V",
+          "comment": "常电电压",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "name": "SleepRequest",
+          "unit": "",
+          "comment": "休眠请求",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "PowerMode",
+          "unit": "",
+          "comment": "电源模式",
+          "min": 0,
+          "max": 15
+        }
+      ]
+    },
+    {
+      "name": "DiagMsg",
+      "id": "0x117",
+      "comment": "诊断广播",
+      "signals": [
+        {
+          "name": "DiagSession",
+          "unit": "",
+          "comment": "诊断会话",
+          "min": 0,
+          "max": 255
+        },
+        {
+          "name": "SecurityLevel",
+          "unit": "",
+          "comment": "安全等级",
+          "min": 0,
+          "max": 255
+        },
+        {
+          "name": "CommActive",
+          "unit": "",
+          "comment": "通信激活",
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "NMState",
+          "unit": "",
+          "comment": "网络管理状态",
+          "min": 0,
+          "max": 255
+        }
+      ]
+    }
+  ]
+}

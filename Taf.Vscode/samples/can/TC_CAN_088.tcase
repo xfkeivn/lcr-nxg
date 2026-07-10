@@ -1,0 +1,136 @@
+{
+  "irVersion": "1.0",
+  "id": "TC_CAN_088",
+  "name": "CAN CameraMsg.CameraStatus 信号验证",
+  "tags": [
+    "can",
+    "dbc",
+    "gateway",
+    "auto"
+  ],
+  "documentation": "验证 gateway.dbc 中 CameraMsg.CameraStatus（摄像头状态）信号值 >= 0",
+  "metadata": {
+    "author": "taf-generator",
+    "canDb": {
+      "file": "gateway.dbc",
+      "message": "CameraMsg",
+      "messageId": "0x114",
+      "signal": "CameraStatus",
+      "unit": "",
+      "range": [
+        0,
+        7
+      ]
+    }
+  },
+  "setup": [
+    {
+      "id": "TC_CAN_088-setup-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_088] 准备 CAN 通道 ${CAN.Ch0}",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_088-setup-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "DBC: gateway.dbc / CameraMsg (0x114)",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "TC_CAN_088-step-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "开始验证 CAN.Gateway.CameraMsg.CameraStatus",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC_CAN_088-step-2",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.CameraMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.CameraMsg.CameraStatus}",
+            "valueType": "variable"
+          },
+          {
+            "value": ">= 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "resourceRef": {
+          "alias": "CAN.Gateway.CameraMsg.CameraStatus",
+          "kind": "CameraMsg.CameraStatus",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.CameraMsg.CameraStatus"
+    },
+    {
+      "id": "TC_CAN_088-step-3",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "CAN.Gateway.CameraMsg.CameraStatus 断言通过: >= 0",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "id": "TC_CAN_088-teardown-1",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Log",
+        "arguments": [
+          {
+            "value": "[TC_CAN_088] CAN 信号验证完成",
+            "valueType": "literal"
+          }
+        ]
+      }
+    }
+  ]
+}

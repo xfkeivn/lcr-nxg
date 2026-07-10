@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0",
+  "name": "TAF Samples",
+  "rfVersion": "7.0",
+  "pythonPath": "./python",
+  "createdAt": "2026-07-09T00:00:00Z",
+  "modifiedAt": "2026-07-10T00:00:00Z",
+  "defaultSettings": {
+    "libraries": ["BuiltIn", "Collections", "UDS", "CAN"],
+    "variables": {}
+  }
+}

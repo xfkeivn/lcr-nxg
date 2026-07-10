@@ -1,0 +1,13 @@
+.vscode/**
+.vscode-test/**
+node_modules/**
+webview/node_modules/**
+webview/src/**
+src/**
+.gitignore
+tsconfig.json
+webview/tsconfig.json
+webview/vite.config.ts
+webview/index.html
+**/*.map
+**/*.ts

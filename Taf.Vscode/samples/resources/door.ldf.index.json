@@ -1,0 +1,12 @@
+{
+  "frames": [
+    {
+      "name": "DoorStatusFrame",
+      "id": "0x3A",
+      "signals": [
+        { "name": "DoorOpen", "unit": "" },
+        { "name": "DoorLockState", "unit": "" }
+      ]
+    }
+  ]
+}

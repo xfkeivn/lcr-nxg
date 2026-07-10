@@ -1,0 +1,260 @@
+:root {
+  --taf-pass: #009b65;
+  --taf-fail: #c4000c;
+  --taf-skip: #888;
+  --taf-running: #007acc;
+  --taf-grid: var(--vscode-editorWidget-border, #454545);
+  --taf-header-bg: var(--vscode-editorGroupHeader-tabsBackground, #252526);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--vscode-font-family, 'Segoe UI', sans-serif);
+  font-size: 13px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+.loading {
+  padding: 24px;
+  opacity: 0.8;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--taf-grid);
+  background: var(--taf-header-bg);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.subtitle {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.toolbar button {
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: none;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.toolbar button:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.toolbar button.primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--taf-grid);
+  margin: 0 4px;
+}
+
+.section-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid var(--taf-grid);
+}
+
+.section-tabs button {
+  background: transparent;
+  color: var(--vscode-foreground);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.section-tabs button.active {
+  opacity: 1;
+  border-bottom-color: var(--vscode-focusBorder);
+  font-weight: 600;
+}
+
+.tab-count {
+  margin-left: 6px;
+  opacity: 0.65;
+  font-size: 11px;
+}
+
+.table-wrap {
+  flex: 1;
+  overflow: auto;
+}
+
+.step-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.step-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--vscode-editor-background);
+}
+
+.step-table th {
+  text-align: left;
+  padding: 6px 8px;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--taf-grid);
+  opacity: 0.85;
+}
+
+.step-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--taf-grid);
+  vertical-align: middle;
+}
+
+.step-table tbody tr {
+  cursor: pointer;
+}
+
+.step-table tbody tr:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.step-table tbody tr.dragging {
+  background: var(--vscode-list-hoverBackground);
+}
+
+.step-table tbody tr.selected {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+.drag-handle {
+  cursor: grab;
+  opacity: 0.55;
+  margin-right: 4px;
+  user-select: none;
+  font-size: 11px;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.col-icon {
+  white-space: nowrap;
+}
+
+.col-num {
+  width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.col-icon {
+  width: 28px;
+  text-align: center;
+}
+
+.col-lib {
+  width: 100px;
+  opacity: 0.85;
+}
+
+.col-status {
+  width: 72px;
+}
+
+.step-icon {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.expand-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  font-size: 10px;
+  width: 18px;
+}
+
+.block-row .col-desc {
+  font-weight: 500;
+}
+
+.status-skip .col-desc,
+.status-skip .col-status {
+  color: var(--taf-skip);
+  font-style: italic;
+}
+
+.status-pass .col-status {
+  color: var(--taf-pass);
+  font-weight: 600;
+}
+
+.status-fail .col-status {
+  color: var(--taf-fail);
+  font-weight: 600;
+}
+
+.status-running {
+  background: color-mix(in srgb, var(--taf-running) 15%, transparent);
+}
+
+.status-running .col-status {
+  color: var(--taf-running);
+  font-weight: 600;
+}
+
+.footer {
+  padding: 6px 16px;
+  font-size: 11px;
+  opacity: 0.6;
+  border-top: 1px solid var(--taf-grid);
+}

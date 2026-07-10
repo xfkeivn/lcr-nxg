@@ -1,0 +1,40 @@
+{
+  "services": [
+    {
+      "name": "DiagnosticSessionControl",
+      "sid": "0x10",
+      "summary": "诊断会话控制",
+      "defaultArgs": ["${UDS.ECU.Svc_DiagnosticSessionControl}"]
+    },
+    {
+      "name": "ReadDTCInformation",
+      "sid": "0x19",
+      "summary": "读取 DTC",
+      "defaultArgs": ["${UDS.ECU.Svc_ReadDTCInformation}"]
+    },
+    {
+      "name": "ClearDiagnosticInformation",
+      "sid": "0x14",
+      "summary": "清除 DTC"
+    },
+    {
+      "name": "SecurityAccess",
+      "sid": "0x27",
+      "summary": "安全访问",
+      "defaultArgs": ["0x01", ""]
+    }
+  ],
+  "dids": [
+    { "name": "VIN", "id": "0xF190", "length": 17, "summary": "车辆识别码" },
+    { "name": "SoftwareVersion", "id": "0xF1A0", "length": 4, "summary": "软件版本" },
+    { "name": "HardwareVersion", "id": "0xF191", "length": 4, "summary": "硬件版本" }
+  ],
+  "dtcs": [
+    { "name": "P0100", "code": "0x0100", "description": "MAF Circuit Malfunction" },
+    { "name": "U0100", "code": "0xC100", "description": "Lost Communication With ECM" }
+  ],
+  "routines": [
+    { "name": "EraseMemory", "id": "0xFF00" },
+    { "name": "CheckProgrammingDeps", "id": "0xFF01" }
+  ]
+}
