@@ -34,8 +34,14 @@ export interface TestStep {
   comment?: string;
   metadata?: {
     ui?: { expanded?: boolean };
+    breakpoint?: boolean;
     resourceRef?: { alias: string; kind: string; elementKind: string };
   };
+}
+
+export interface TestCaseUiState {
+  setupCollapsed?: boolean;
+  teardownCollapsed?: boolean;
 }
 
 export interface RequirementRef {
@@ -56,11 +62,18 @@ export interface TestCaseIr {
   metadata?: {
     author?: string;
     requirements?: RequirementRef[];
+    ui?: TestCaseUiState;
     [key: string]: unknown;
   };
 }
 
 export type StepSection = 'setup' | 'steps' | 'teardown' | 'meta';
+
+export const SECTION_HEADER = {
+  setup: '__section_setup',
+  steps: '__section_steps',
+  teardown: '__section_teardown',
+} as const;
 
 export type StepColumnField = 'name' | 'settings' | 'description';
 
@@ -84,6 +97,10 @@ export interface SequenceStepRow {
   expanded: boolean;
   isBlock: boolean;
   isEndMarker: boolean;
+  hasBreakpoint: boolean;
+  section: StepSection;
+  isSectionHeader?: boolean;
+  sectionStepCount?: number;
 }
 
 export function isBlockType(nodeType: StepNodeType): boolean {
@@ -181,23 +198,111 @@ export function findStepInIr(steps: TestStep[], id: string): TestStep | null {
   return null;
 }
 
-export function toggleStepExpandedInIr(ir: TestCaseIr, stepId: string, section: StepSection): boolean {
-  const steps =
-    section === 'setup' ? ir.setup ?? [] : section === 'teardown' ? ir.teardown ?? [] : ir.steps;
-  const step = findStepInIr(steps, stepId);
-  if (!step || !isBlockType(step.nodeType)) {
-    return false;
+export function toggleStepExpandedInIr(ir: TestCaseIr, stepId: string): boolean {
+  for (const section of ['setup', 'steps', 'teardown'] as StepSection[]) {
+    const steps =
+      section === 'setup' ? ir.setup ?? [] : section === 'teardown' ? ir.teardown ?? [] : ir.steps;
+    const step = findStepInIr(steps, stepId);
+    if (step && isBlockType(step.nodeType)) {
+      const next = !(step.metadata?.ui?.expanded ?? true);
+      step.metadata = { ...step.metadata, ui: { ...step.metadata?.ui, expanded: next } };
+      return next;
+    }
   }
-  const next = !(step.metadata?.ui?.expanded ?? true);
-  step.metadata = { ...step.metadata, ui: { ...step.metadata?.ui, expanded: next } };
+  return false;
+}
+
+export function toggleSectionCollapsedInIr(ir: TestCaseIr, section: 'setup' | 'teardown'): boolean {
+  ir.metadata = ir.metadata ?? {};
+  ir.metadata.ui = ir.metadata.ui ?? {};
+  if (section === 'setup') {
+    const next = !(ir.metadata.ui.setupCollapsed ?? false);
+    ir.metadata.ui.setupCollapsed = next;
+    return next;
+  }
+  const next = !(ir.metadata.ui.teardownCollapsed ?? false);
+  ir.metadata.ui.teardownCollapsed = next;
   return next;
+}
+
+function createSectionHeader(
+  section: StepSection,
+  label: string,
+  stepCount: number,
+  collapsed: boolean,
+  collapsible: boolean
+): SequenceStepRow {
+  const id =
+    section === 'setup'
+      ? SECTION_HEADER.setup
+      : section === 'teardown'
+        ? SECTION_HEADER.teardown
+        : SECTION_HEADER.steps;
+  const countLabel = stepCount > 0 ? ` (${stepCount})` : '';
+  const collapsedHint =
+    section === 'setup'
+      ? '用例开始前执行'
+      : section === 'teardown'
+        ? '用例结束后执行'
+        : '';
+  return {
+    rowKey: `header::${id}`,
+    id,
+    stepNumber: '',
+    nodeType: section === 'setup' ? 'Setup' : section === 'teardown' ? 'Teardown' : 'Comment',
+    name: `${label}${countLabel}`,
+    settings: '',
+    descriptionText: collapsed && collapsible ? '已折叠 — 点击展开' : collapsedHint,
+    library: 'Flow',
+    status: 'Normal',
+    indentLevel: 0,
+    parentId: null,
+    blockId: null,
+    hasChildren: stepCount > 0,
+    isCollapsible: collapsible,
+    expanded: !collapsed,
+    isBlock: false,
+    isEndMarker: false,
+    hasBreakpoint: false,
+    section,
+    isSectionHeader: true,
+    sectionStepCount: stepCount,
+  };
+}
+
+/** Unified list: Setup → Steps → Teardown in one table. */
+export function flattenUnifiedIrToRows(
+  ir: TestCaseIr,
+  execStatus: Record<string, StepStatus>
+): SequenceStepRow[] {
+  const rows: SequenceStepRow[] = [];
+  const setupCollapsed = ir.metadata?.ui?.setupCollapsed ?? false;
+  const teardownCollapsed = ir.metadata?.ui?.teardownCollapsed ?? false;
+  const setupSteps = ir.setup ?? [];
+  const teardownSteps = ir.teardown ?? [];
+
+  rows.push(createSectionHeader('setup', 'Setup / 准备', setupSteps.length, setupCollapsed, true));
+  if (!setupCollapsed) {
+    rows.push(...flattenToRows(setupSteps, execStatus, '', null, 'setup'));
+  }
+
+  rows.push(createSectionHeader('steps', 'Test Steps / 测试步骤', ir.steps.length, false, false));
+  rows.push(...flattenToRows(ir.steps, execStatus, '', null, 'steps'));
+
+  rows.push(createSectionHeader('teardown', 'Teardown / 清理', teardownSteps.length, teardownCollapsed, true));
+  if (!teardownCollapsed) {
+    rows.push(...flattenToRows(teardownSteps, execStatus, '', null, 'teardown'));
+  }
+
+  return rows;
 }
 
 export function flattenToRows(
   steps: TestStep[],
   execStatus: Record<string, StepStatus>,
   prefix = '',
-  parentId: string | null = null
+  parentId: string | null = null,
+  section: StepSection = 'steps'
 ): SequenceStepRow[] {
   const rows: SequenceStepRow[] = [];
   const indentLevel = prefix.split('.').filter(Boolean).length;
@@ -231,11 +336,13 @@ export function flattenToRows(
       expanded,
       isBlock,
       isEndMarker: false,
+      hasBreakpoint: step.metadata?.breakpoint ?? false,
+      section,
     });
 
     if (isBlock && expanded) {
       if (childCount > 0) {
-        rows.push(...flattenToRows(step.children!, execStatus, num, step.id));
+        rows.push(...flattenToRows(step.children!, execStatus, num, step.id, section));
       }
       rows.push({
         rowKey: `${num}::${step.id}::end`,
@@ -255,10 +362,28 @@ export function flattenToRows(
         expanded: true,
         isBlock: false,
         isEndMarker: true,
+        hasBreakpoint: false,
+        section,
       });
     }
   });
   return rows;
+}
+
+export function collectAllStepIds(ir: TestCaseIr): Set<string> {
+  const ids = new Set<string>();
+  const walk = (steps: TestStep[]) => {
+    for (const step of steps) {
+      ids.add(step.id);
+      if (step.children) {
+        walk(step.children);
+      }
+    }
+  };
+  walk(ir.setup ?? []);
+  walk(ir.steps);
+  walk(ir.teardown ?? []);
+  return ids;
 }
 
 export function iconForStep(

@@ -15,6 +15,13 @@ export interface RobotSyncResult {
   warnings: string[];
 }
 
+export type StepSourceMap = Record<string, number>;
+
+export interface MergeRobotResult {
+  text: string;
+  sourceMap: StepSourceMap;
+}
+
 /** Split .robot file into four standard sections (POC). */
 export function splitRobotSections(text: string): RobotSections {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
@@ -46,13 +53,13 @@ export function splitRobotSections(text: string): RobotSections {
 }
 
 /** Merge sections back into .robot text, preserving non-test-case sections when possible. */
-export function mergeRobotSections(existing: string, ir: TestCaseIr): string {
+export function mergeRobotSections(existing: string, ir: TestCaseIr): MergeRobotResult {
   const sections = splitRobotSections(existing);
   const libraries = collectLibraries(allStepsForLibraries(ir));
   const settings = buildSettingsLines(ir, libraries, sections.settings);
-  const testCaseBody = buildTestCaseBody(ir);
+  const { lines: testCaseBody, sourceMap } = buildTestCaseBodyWithSourceMap(ir);
 
-  return [
+  const text = [
     '*** Settings ***',
     ...settings,
     '',
@@ -68,6 +75,8 @@ export function mergeRobotSections(existing: string, ir: TestCaseIr): string {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trimEnd() + '\n';
+
+  return { text, sourceMap };
 }
 
 /** Parse steps from a single-test-case .robot file into IR (POC subset). */
@@ -184,24 +193,41 @@ function buildSettingsLines(ir: TestCaseIr, libraries: string[], existing: strin
   return out.length ? out : [`${INDENT}Library${INDENT.repeat(2)}BuiltIn`];
 }
 
-function buildTestCaseBody(ir: TestCaseIr): string[] {
+function buildTestCaseBodyWithSourceMap(ir: TestCaseIr): { lines: string[]; sourceMap: StepSourceMap } {
+  const sourceMap: StepSourceMap = {};
   const lines: string[] = [ir.name];
+  let lineNo = 1;
+
+  const bump = (count = 1) => {
+    lineNo += count;
+  };
+
+  bump(); // case name line
+
   if (ir.tags?.length) {
     lines.push(`${INDENT}[Tags]${INDENT}${ir.tags.join(`${INDENT}`)}`);
+    bump();
   }
   if (ir.documentation) {
     lines.push(`${INDENT}[Documentation]${INDENT}${ir.documentation}`);
+    bump();
   }
   const setupLine = buildSetupTeardownLine(ir.setup ?? [], '[Setup]');
   if (setupLine) {
     lines.push(setupLine);
+    bump();
   }
   const teardownLine = buildSetupTeardownLine(ir.teardown ?? [], '[Teardown]');
   if (teardownLine) {
     lines.push(teardownLine);
+    bump();
   }
-  lines.push(...stepsToRobotLines(ir.steps, INDENT));
-  return lines;
+
+  const stepLines = stepsToRobotLinesWithMap(ir.steps, INDENT, sourceMap, lineNo + 1);
+  lines.push(...stepLines.lines);
+  Object.assign(sourceMap, stepLines.sourceMap);
+
+  return { lines, sourceMap };
 }
 
 function buildSetupTeardownLine(steps: TestStep[], tag: '[Setup]' | '[Teardown]'): string | null {
@@ -217,6 +243,84 @@ function buildSetupTeardownLine(steps: TestStep[], tag: '[Setup]' | '[Teardown]'
   }
   const joined = flat.join(`${INDENT}AND${INDENT}`);
   return `${INDENT}${tag}${INDENT}Run Keywords${INDENT}${joined}`;
+}
+
+function stepsToRobotLinesWithMap(
+  steps: TestStep[],
+  indent: string,
+  sourceMap: StepSourceMap,
+  startLine: number
+): { lines: string[]; sourceMap: StepSourceMap; nextLine: number } {
+  const lines: string[] = [];
+  let lineNo = startLine;
+  for (const step of steps) {
+    const result = stepToRobotLinesWithMap(step, indent, lineNo);
+    lines.push(...result.lines);
+    Object.assign(sourceMap, result.sourceMap);
+    lineNo = result.nextLine;
+  }
+  return { lines, sourceMap, nextLine: lineNo };
+}
+
+function stepToRobotLinesWithMap(
+  step: TestStep,
+  indent: string,
+  startLine: number
+): { lines: string[]; sourceMap: StepSourceMap; nextLine: number } {
+  const sourceMap: StepSourceMap = {};
+  let lineNo = startLine;
+
+  if (step.comment && !step.keywordCall) {
+    return { lines: [`${indent}# ${step.comment}`], sourceMap, nextLine: lineNo + 1 };
+  }
+
+  const skipped = isStepSkipped(step);
+
+  switch (step.nodeType) {
+    case 'If': {
+      const cond = step.keywordCall?.arguments[0]?.value ?? '${TRUE}';
+      const blockLines = [`${indent}IF${INDENT}${cond}`];
+      lineNo += 1;
+      for (const child of step.children ?? []) {
+        const childResult = stepToRobotLinesWithMap(child, indent + INDENT, lineNo);
+        blockLines.push(...childResult.lines);
+        Object.assign(sourceMap, childResult.sourceMap);
+        lineNo = childResult.nextLine;
+      }
+      blockLines.push(`${indent}END`);
+      lineNo += 1;
+      return { lines: prefixSkip(blockLines, skipped, indent), sourceMap, nextLine: lineNo };
+    }
+    case 'For': {
+      const a = step.keywordCall?.arguments ?? [];
+      const varName = a[0]?.value ?? '${i}';
+      const range = a[1]?.value?.replace(/^IN RANGE\s+/i, '') ?? '3';
+      const blockLines = [`${indent}FOR${INDENT}${varName}${INDENT}IN RANGE${INDENT}${range}`];
+      lineNo += 1;
+      for (const child of step.children ?? []) {
+        const childResult = stepToRobotLinesWithMap(child, indent + INDENT, lineNo);
+        blockLines.push(...childResult.lines);
+        Object.assign(sourceMap, childResult.sourceMap);
+        lineNo = childResult.nextLine;
+      }
+      blockLines.push(`${indent}END`);
+      lineNo += 1;
+      return { lines: prefixSkip(blockLines, skipped, indent), sourceMap, nextLine: lineNo };
+    }
+    case 'Keyword':
+    default: {
+      if (!step.keywordCall) {
+        return { lines: [], sourceMap, nextLine: lineNo };
+      }
+      const args = step.keywordCall.arguments
+        .filter((a) => a.name !== '__skip')
+        .map((a) => a.value);
+      const line = `${indent}${step.keywordCall.name}${args.length ? INDENT + args.join(INDENT) : ''}`;
+      sourceMap[step.id] = lineNo;
+      const out = skipped ? [`${indent}# SKIP`, line] : [line];
+      return { lines: out, sourceMap, nextLine: lineNo + out.length };
+    }
+  }
 }
 
 function stepsToRobotLines(steps: TestStep[], indent: string): string[] {

@@ -3,26 +3,49 @@ import * as path from 'path';
 import {
   findSuiteFiles,
   readSuite,
-  type SuiteJson,
 } from '../project/suiteManager';
+
+export interface TestCaseItemRef {
+  testId: string;
+  title: string;
+  tcaseUri: string;
+  suiteJsonUri: string;
+}
+
+export function testCaseItemRef(
+  suiteJsonUri: vscode.Uri,
+  testId: string,
+  title: string,
+  tcaseUri: vscode.Uri
+): TestCaseItemRef {
+  return {
+    testId,
+    title,
+    tcaseUri: tcaseUri.toString(),
+    suiteJsonUri: suiteJsonUri.toString(),
+  };
+}
 
 export class ProjectTreeItem extends vscode.TreeItem {
   /** For suite nodes: path to suite.json */
   suiteJsonUri?: vscode.Uri;
+  /** For testcase nodes: serializable command payload */
+  testCaseRef?: TestCaseItemRef;
 
   constructor(
     label: string,
     collapsibleState: vscode.TreeItemCollapsibleState,
     public readonly itemType: 'suite' | 'testcase' | 'folder' | 'hint',
-    public readonly tcaseUri?: vscode.Uri
+    testCaseRef?: TestCaseItemRef
   ) {
     super(label, collapsibleState);
-    if (itemType === 'testcase' && tcaseUri) {
+    if (itemType === 'testcase' && testCaseRef) {
+      this.testCaseRef = testCaseRef;
       this.iconPath = new vscode.ThemeIcon('file-code');
       this.command = {
         command: 'taf.openSequenceEditor',
         title: 'Open Sequence Editor',
-        arguments: [tcaseUri],
+        arguments: [testCaseRef.tcaseUri],
       };
       this.contextValue = 'testcase';
     } else if (itemType === 'suite') {
@@ -37,11 +60,25 @@ export class ProjectTreeItem extends vscode.TreeItem {
 export class ProjectExplorerProvider implements vscode.TreeDataProvider<ProjectTreeItem> {
   private readonly _onDidChangeTreeData = new vscode.EventEmitter<ProjectTreeItem | undefined>();
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
+  private treeView?: vscode.TreeView<ProjectTreeItem>;
 
   constructor() {
     vscode.workspace.onDidChangeWorkspaceFolders(() => this.refresh());
     vscode.workspace.onDidCreateFiles(() => this.refresh());
     vscode.workspace.onDidDeleteFiles(() => this.refresh());
+  }
+
+  bindTreeView(treeView: vscode.TreeView<ProjectTreeItem>): void {
+    this.treeView = treeView;
+    treeView.onDidChangeSelection((e) => this.updateSelectionContext(e.selection));
+    this.updateSelectionContext(treeView.selection);
+  }
+
+  getSelectedTestCases(): TestCaseItemRef[] {
+    const selection = this.treeView?.selection ?? [];
+    return selection
+      .filter((item) => item.itemType === 'testcase' && item.testCaseRef)
+      .map((item) => item.testCaseRef!);
   }
 
   refresh(): void {
@@ -92,10 +129,16 @@ export class ProjectExplorerProvider implements vscode.TreeDataProvider<ProjectT
           `${ref.id} — ${ref.title}`,
           vscode.TreeItemCollapsibleState.None,
           'testcase',
-          tcaseUri
+          testCaseItemRef(element.suiteJsonUri!, ref.id, ref.title, tcaseUri)
         );
       });
     }
     return [];
+  }
+
+  private updateSelectionContext(selection: readonly ProjectTreeItem[]): void {
+    const testCases = selection.filter((item) => item.itemType === 'testcase');
+    void vscode.commands.executeCommand('setContext', 'taf.projectTestCaseSelected', testCases.length > 0);
+    void vscode.commands.executeCommand('setContext', 'taf.projectMultiTestCaseSelected', testCases.length > 1);
   }
 }

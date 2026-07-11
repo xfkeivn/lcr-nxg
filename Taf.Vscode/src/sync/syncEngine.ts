@@ -1,15 +1,15 @@
 import * as vscode from 'vscode';
 import type { TestCaseIr, KeywordCall } from '../types/ir';
-import { mergeRobotSections, robotToIr } from './robotSync';
+import { mergeRobotSections, robotToIr, type StepSourceMap } from './robotSync';
 import { findStep } from '../editors/mutations';
-import { applyIrChange } from '../editors/applyIrChange';
+import { applyIrChange, replaceTcaseContent } from '../editors/applyIrChange';
 
 /** Paired .robot path for a .tcase file (same basename). */
 export function robotPathForTcase(tcaseUri: vscode.Uri): vscode.Uri {
   return tcaseUri.with({ path: tcaseUri.path.replace(/\.tcase$/i, '.robot') });
 }
 
-export async function syncIrToRobot(tcaseUri: vscode.Uri, ir: TestCaseIr): Promise<void> {
+export async function syncIrToRobot(tcaseUri: vscode.Uri, ir: TestCaseIr): Promise<StepSourceMap> {
   const robotUri = robotPathForTcase(tcaseUri);
   let existing = '';
   try {
@@ -17,8 +17,14 @@ export async function syncIrToRobot(tcaseUri: vscode.Uri, ir: TestCaseIr): Promi
   } catch {
     existing = '';
   }
-  const text = mergeRobotSections(existing, ir);
+  const { text, sourceMap } = mergeRobotSections(existing, ir);
   await vscode.workspace.fs.writeFile(robotUri, Buffer.from(text, 'utf8'));
+
+  ir.metadata = ir.metadata ?? {};
+  ir.metadata.sourceMap = sourceMap;
+  await writeTcase(tcaseUri, ir);
+
+  return sourceMap;
 }
 
 export async function syncRobotToIr(tcaseUri: vscode.Uri): Promise<{ ir: TestCaseIr; warnings: string[] }> {
@@ -32,8 +38,7 @@ export async function syncRobotToIr(tcaseUri: vscode.Uri): Promise<{ ir: TestCas
 }
 
 export async function writeTcase(tcaseUri: vscode.Uri, ir: TestCaseIr): Promise<void> {
-  const text = JSON.stringify(ir, null, 2) + '\n';
-  await vscode.workspace.fs.writeFile(tcaseUri, Buffer.from(text, 'utf8'));
+  await replaceTcaseContent(tcaseUri, ir);
 }
 
 export async function applyKeywordUpdate(
@@ -48,3 +53,5 @@ export async function applyKeywordUpdate(
     }
   });
 }
+
+export type { StepSourceMap } from './robotSync';

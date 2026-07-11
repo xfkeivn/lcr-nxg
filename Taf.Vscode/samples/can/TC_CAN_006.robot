@@ -1,7 +1,6 @@
 *** Settings ***
     Documentation        验证 gateway.dbc 中 GatewayStatus.BusActive（总线激活）信号值 >= 0
     Library        BuiltIn
-    Library        CAN
 
 *** Variables ***
 

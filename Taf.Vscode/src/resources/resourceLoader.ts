@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { getResourceTypeDef } from '../config/configLoader';
+import { loadManifestFile } from './resourceManager';
 import type {
   A2lIndex,
   DbcIndex,
@@ -8,9 +10,10 @@ import type {
   OdxIndex,
   ResourceElementRef,
   ResourceElementKind,
-  ResourcesManifest,
+  UnifiedResourcesManifest,
 } from './types';
-
+import { entryToAliasConfig } from './types';
+import { resolveKeywordMapping } from './keywordMapping';
 const MANIFEST_NAME = 'resources.json';
 
 export async function findResourceManifests(): Promise<vscode.Uri[]> {
@@ -28,12 +31,11 @@ export async function findResourceManifests(): Promise<vscode.Uri[]> {
 }
 
 export async function loadManifest(manifestUri: vscode.Uri): Promise<{
-  manifest: ResourcesManifest;
+  manifest: UnifiedResourcesManifest;
   resourcesDir: string;
   label: string;
 }> {
-  const text = (await vscode.workspace.fs.readFile(manifestUri)).toString();
-  const manifest = JSON.parse(text) as ResourcesManifest;
+  const manifest = await loadManifestFile(manifestUri);
   const resourcesDir = path.dirname(manifestUri.fsPath);
   const label = path.basename(resourcesDir);
   return { manifest, resourcesDir, label };
@@ -41,11 +43,14 @@ export async function loadManifest(manifestUri: vscode.Uri): Promise<{
 
 export async function loadAlias(manifestUri: vscode.Uri, aliasName: string): Promise<LoadedResourceAlias | null> {
   const { manifest, resourcesDir } = await loadManifest(manifestUri);
-  const config = manifest.aliases[aliasName];
-  if (!config || !config.file?.trim()) {
+  const entry = manifest.entries[aliasName];
+  if (!entry) {
     return null;
   }
-  return {
+  const config = entryToAliasConfig(entry);
+  if (!config.file?.trim()) {
+    return null;
+  }  return {
     alias: aliasName,
     config,
     resourcesDir,
@@ -76,25 +81,42 @@ export async function loadElementsForAlias(
       const index = await readJson<DbcIndex>(loaded.indexPath);
       const elements: ResourceElementRef[] = [];
       for (const msg of index.messages) {
+        const msgMapping = resolveKeywordMapping('dbc', 'message', {
+          alias,
+          channel,
+          message: msg.name,
+        });
         elements.push({
           alias,
           elementPath: msg.name,
           fullAlias: `${alias}.${msg.name}`,
           kind: 'message',
-          library: 'CAN',
-          keyword: 'Send Message',
-          defaultArgs: [channel, `\${${alias}.${msg.name}}`, ''],
+          library: msgMapping?.library ?? 'CAN',
+          keyword: msgMapping?.keyword ?? 'Send Message',
+          defaultArgs: msgMapping?.argTemplate ?? [channel, `\${${alias}.${msg.name}}`, ''],
           summary: `ID ${msg.id}`,
         });
         for (const sig of msg.signals) {
+          const sigMapping = resolveKeywordMapping('dbc', 'signal', {
+            alias,
+            channel,
+            message: msg.name,
+            signal: sig.name,
+          });
           elements.push({
             alias,
             elementPath: `${msg.name}.${sig.name}`,
             fullAlias: `${alias}.${msg.name}.${sig.name}`,
             kind: 'signal',
-            library: 'CAN',
-            keyword: 'Assert Signal',
-            defaultArgs: [channel, `\${${alias}.${msg.name}}`, `\${${alias}.${msg.name}.${sig.name}}`, '> 0'],
+            library: sigMapping?.library ?? 'CAN',
+            keyword: sigMapping?.keyword ?? 'Assert Signal',
+            defaultArgs:
+              sigMapping?.argTemplate ?? [
+                channel,
+                `\${${alias}.${msg.name}}`,
+                `\${${alias}.${msg.name}.${sig.name}}`,
+                '> 0',
+              ],
             summary: sig.unit ? `${sig.unit}` : sig.comment,
           });
         }
@@ -106,14 +128,26 @@ export async function loadElementsForAlias(
       const elements: ResourceElementRef[] = [];
       for (const frame of index.frames) {
         for (const sig of frame.signals) {
+          const sigMapping = resolveKeywordMapping('ldf', 'signal', {
+            alias,
+            channel: config.channel ?? '${LIN.Ch0}',
+            frame: frame.name,
+            signal: sig.name,
+          });
           elements.push({
             alias,
             elementPath: `${frame.name}.${sig.name}`,
             fullAlias: `${alias}.${frame.name}.${sig.name}`,
             kind: 'signal',
-            library: 'LIN',
-            keyword: 'Assert Signal',
-            defaultArgs: ['${LIN.Ch0}', frame.name, `\${${alias}.${frame.name}.${sig.name}}`, '> 0'],
+            library: sigMapping?.library ?? 'LIN',
+            keyword: sigMapping?.keyword ?? 'Assert Signal',
+            defaultArgs:
+              sigMapping?.argTemplate ?? [
+                config.channel ?? '${LIN.Ch0}',
+                frame.name,
+                `\${${alias}.${frame.name}.${sig.name}}`,
+                '> 0',
+              ],
             summary: sig.unit,
           });
         }
@@ -248,13 +282,5 @@ export function iconForKind(kind: ResourceElementKind): vscode.ThemeIcon {
 }
 
 export function typeLabel(type: string): string {
-  const map: Record<string, string> = {
-    dbc: 'CAN',
-    ldf: 'LIN',
-    odx: 'UDS',
-    a2l: 'XCP',
-    someip: 'SOME/IP',
-    dds: 'DDS',
-  };
-  return map[type] ?? type.toUpperCase();
+  return getResourceTypeDef(type)?.label ?? type.toUpperCase();
 }

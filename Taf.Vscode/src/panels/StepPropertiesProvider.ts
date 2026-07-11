@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 import { getSelection, onSelectionChanged } from '../state/selection';
 import { getActiveTcaseUri } from '../state/activeEditor';
-import { applyIrChange } from '../editors/applyIrChange';
-import { refreshSequencePanel } from '../editors/SequenceEditorPanel';
+import { applyIrChange, readTcaseIr } from '../editors/applyIrChange';
 import type { KeywordCall, RequirementRef, TestCaseIr, TestStep } from '../types/ir';
 import { findStep } from '../editors/mutations';
 
@@ -35,48 +34,55 @@ export class StepPropertiesProvider implements vscode.WebviewViewProvider {
     webviewView.onDidDispose(() => changeSub.dispose());
 
     webviewView.webview.onDidReceiveMessage(async (msg) => {
+      if (msg.type === 'saveRequest') {
+        return;
+      }
+      if (msg.type === 'saveDocument') {
+        await vscode.commands.executeCommand('taf.saveActiveTcase');
+        return;
+      }
       const tcaseUri = getActiveTcaseUri();
       if (!tcaseUri) {
-        void vscode.window.showWarningMessage('请先打开序列表编辑器');
         return;
       }
       try {
         if (msg.type === 'updateKeyword' && msg.stepId && msg.keywordCall) {
-          const ir = await applyIrChange(tcaseUri, (ir) => {
+          await applyIrChange(tcaseUri, (ir) => {
             const step = findStep(ir, msg.stepId);
             if (step) {
-              step.keywordCall = msg.keywordCall;
+              step.keywordCall = msg.keywordCall as KeywordCall;
             }
-          });
-          refreshSequencePanel(tcaseUri, ir);
+          }, { refreshPanel: true });
         } else if (msg.type === 'updateStepComment' && msg.stepId) {
-          const ir = await applyIrChange(tcaseUri, (ir) => {
+          await applyIrChange(tcaseUri, (ir) => {
             const step = findStep(ir, msg.stepId);
             if (step) {
               step.comment = msg.comment;
             }
-          });
-          refreshSequencePanel(tcaseUri, ir);
+          }, { refreshPanel: true });
         } else if (msg.type === 'updateTestCaseMeta') {
-          const ir = await applyIrChange(tcaseUri, (ir) => {
+          await applyIrChange(tcaseUri, (ir) => {
             if (msg.documentation !== undefined) {
               ir.documentation = msg.documentation;
             }
             if (msg.requirements !== undefined) {
               ir.metadata = ir.metadata ?? {};
-              ir.metadata.requirements = msg.requirements;
+              ir.metadata.requirements = msg.requirements as RequirementRef[];
             }
             if (msg.tags !== undefined) {
               ir.tags = msg.tags;
             }
-          });
-          refreshSequencePanel(tcaseUri, ir);
+          }, { refreshPanel: true });
         }
-        this.render();
       } catch (e) {
-        void vscode.window.showErrorMessage(`保存失败: ${e instanceof Error ? e.message : String(e)}`);
+        void vscode.window.showErrorMessage(`更新失败: ${e instanceof Error ? e.message : String(e)}`);
       }
     });
+  }
+
+  /** Flush pending property edits (debounced input) before save. */
+  requestSave(): void {
+    this.view?.webview.postMessage({ type: 'saveRequest' });
   }
 
   private render(): void {
@@ -99,8 +105,7 @@ export class StepPropertiesProvider implements vscode.WebviewViewProvider {
     let ir: TestCaseIr | null = null;
     if (tcaseUri) {
       try {
-        const text = (await vscode.workspace.fs.readFile(tcaseUri)).toString();
-        ir = JSON.parse(text) as TestCaseIr;
+        ir = await readTcaseIr(tcaseUri);
       } catch {
         ir = null;
       }
@@ -123,7 +128,6 @@ export class StepPropertiesProvider implements vscode.WebviewViewProvider {
   label { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 11px; text-transform: uppercase; opacity: 0.85; }
   input, textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); padding: 4px 6px; font-family: inherit; font-size: 13px; }
   input:read-only { opacity: 0.75; }
-  button { margin-top: 10px; padding: 6px 12px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; cursor: pointer; }
   .hint, .meta { opacity: 0.75; font-size: 12px; margin-top: 8px; }
 </style>
 </head><body>
@@ -131,22 +135,33 @@ ${body}
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   const root = document.querySelector('[data-kind]');
-  document.getElementById('save')?.addEventListener('click', () => {
+  let debounceTimer;
+
+  function parseSettings(text) {
+    return text.split(/\\n/).filter(Boolean).map(line => {
+      const eq = line.indexOf('=');
+      if (eq > 0) {
+        const key = line.slice(0, eq).trim();
+        const value = line.slice(eq + 1).trim();
+        return { name: key, value, valueType: /^\\$\\{/.test(value) ? 'variable' : 'literal' };
+      }
+      return { value: line.trim(), valueType: /^\\$\\{/.test(line) ? 'variable' : 'literal' };
+    });
+  }
+
+  function submit() {
     const kind = root?.getAttribute('data-kind');
     if (kind === 'settings') {
       const stepId = root?.getAttribute('data-step-id');
       const library = document.getElementById('library').value.trim();
       const name = document.getElementById('keyword').value.trim();
       const argsRaw = document.getElementById('args').value.trim();
-      const arguments = parseSettings(argsRaw);
-      vscode.postMessage({ type: 'updateKeyword', stepId, keywordCall: { library, name, arguments } });
+      vscode.postMessage({ type: 'updateKeyword', stepId, keywordCall: { library, name, arguments: parseSettings(argsRaw) } });
     } else if (kind === 'description') {
       const stepId = root?.getAttribute('data-step-id');
-      const comment = document.getElementById('comment').value;
-      vscode.postMessage({ type: 'updateStepComment', stepId, comment });
+      vscode.postMessage({ type: 'updateStepComment', stepId, comment: document.getElementById('comment').value });
     } else if (kind === 'meta-doc') {
-      const documentation = document.getElementById('documentation').value;
-      vscode.postMessage({ type: 'updateTestCaseMeta', documentation });
+      vscode.postMessage({ type: 'updateTestCaseMeta', documentation: document.getElementById('documentation').value });
     } else if (kind === 'meta-req') {
       const raw = document.getElementById('requirements').value.trim();
       const requirements = raw ? raw.split(/\\n/).filter(Boolean).map(line => {
@@ -159,18 +174,33 @@ ${body}
       const tags = raw ? raw.split(/\\n/).map(t => t.trim()).filter(Boolean) : [];
       vscode.postMessage({ type: 'updateTestCaseMeta', tags });
     }
-  });
-  function parseSettings(text) {
-    return text.split(/\\n/).filter(Boolean).map(line => {
-      const eq = line.indexOf('=');
-      if (eq > 0) {
-        const key = line.slice(0, eq).trim();
-        const value = line.slice(eq + 1).trim();
-        return { name: key, value, valueType: /^\\$\\{/.test(value) ? 'variable' : 'literal' };
-      }
-      return { value: line.trim(), valueType: /^\\$\\{/.test(line) ? 'variable' : 'literal' };
-    });
   }
+
+  function scheduleSubmit() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(submit, 350);
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'saveRequest') {
+      clearTimeout(debounceTimer);
+      submit();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      submit();
+      vscode.postMessage({ type: 'saveDocument' });
+    }
+  });
+
+  document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
+    el.addEventListener('input', scheduleSubmit);
+    el.addEventListener('change', scheduleSubmit);
+  });
 </script>
 </body></html>`;
   }
@@ -182,6 +212,16 @@ function renderStepProperties(stepId: string, step: TestStep, field: string): st
   const name = kw?.name ?? step.nodeType;
 
   if (field === 'name') {
+    if (kw) {
+      const argsText = formatSettingsForEditor(step);
+      return `<div data-kind="settings" data-step-id="${escapeAttr(stepId)}">
+      <h3>Step — ${escapeHtml(name)}</h3>
+      <label>Keyword<input id="keyword" value="${escapeAttr(name)}" /></label>
+      <label>Module<input id="library" value="${escapeAttr(library)}" /></label>
+      <label>Parameters<textarea id="args" rows="6">${escapeHtml(argsText)}</textarea></label>
+      <p class="hint">修改关键字或参数后自动写入用例</p>
+    </div>`;
+    }
     return `<div data-kind="name">
       <h3>Name</h3>
       <label>Name<input readonly value="${escapeAttr(name)}" /></label>
@@ -195,11 +235,10 @@ function renderStepProperties(stepId: string, step: TestStep, field: string): st
     const argsText = formatSettingsForEditor(step);
     return `<div data-kind="settings" data-step-id="${escapeAttr(stepId)}">
       <h3>Settings</h3>
-      <label>Name<input id="keyword" readonly value="${escapeAttr(name)}" /></label>
+      <label>Keyword<input id="keyword" value="${escapeAttr(name)}" /></label>
       <label>Module<input id="library" value="${escapeAttr(library)}" /></label>
       <label>Parameters<textarea id="args" rows="6">${escapeHtml(argsText)}</textarea></label>
-      <p class="hint">每行一个参数，格式 key=value</p>
-      <button id="save">保存</button>
+      <p class="hint">每行一个参数，格式 key=value；修改后自动写入用例</p>
     </div>`;
   }
 
@@ -207,7 +246,7 @@ function renderStepProperties(stepId: string, step: TestStep, field: string): st
     return `<div data-kind="description" data-step-id="${escapeAttr(stepId)}">
       <h3>Description</h3>
       <label>Description<textarea id="comment" rows="5">${escapeHtml(step.comment ?? '')}</textarea></label>
-      <button id="save">保存</button>
+      <p class="hint">修改后自动写入用例</p>
     </div>`;
   }
 
@@ -222,7 +261,7 @@ function renderMetaProperties(ir: TestCaseIr, field: string): string {
     return `<div data-kind="meta-doc">
       <h3>Test Case Description</h3>
       <label>Description<textarea id="documentation" rows="5">${escapeHtml(ir.documentation ?? '')}</textarea></label>
-      <button id="save">保存</button>
+      <p class="hint">修改后自动写入用例</p>
     </div>`;
   }
 
@@ -231,16 +270,14 @@ function renderMetaProperties(ir: TestCaseIr, field: string): string {
     return `<div data-kind="meta-tags">
       <h3>Tags</h3>
       <label>Tags<textarea id="tags" rows="6">${escapeHtml(tagsText)}</textarea></label>
-      <p class="hint">每行一个 Tag，例如 smoke、P0</p>
-      <button id="save">保存</button>
+      <p class="hint">每行一个 Tag；修改后自动写入用例</p>
     </div>`;
   }
 
   return `<div data-kind="meta-req">
     <h3>Requirements</h3>
     <label>Requirements<textarea id="requirements" rows="8">${escapeHtml(reqText)}</textarea></label>
-    <p class="hint">每行一条：ID | 标题 | 状态</p>
-    <button id="save">保存</button>
+    <p class="hint">每行一条：ID | 标题 | 状态；修改后自动写入用例</p>
   </div>`;
 }
 

@@ -1,0 +1,4 @@
+# TAF VS Code extension — Python runtime dependencies (install in project venv)
+robotframework>=7.0
+robotcode[languageserver]>=1.0
+robotcode-debugger>=1.0

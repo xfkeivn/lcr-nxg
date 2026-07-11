@@ -7,11 +7,17 @@ import {
   getSectionSteps,
   insertAfter,
   setSectionSteps,
-  type StepSection,
 } from '../editors/mutations';
-import type { ResourceElementRef } from './types';
+import { resolveInsertAnchor } from '../editors/unifiedStepMove';
+import { normalizeResourceElementRef, type ResourceElementItemRef } from './selection';
 
-export async function insertResourceElement(element: ResourceElementRef): Promise<void> {
+export async function insertResourceElement(arg: unknown): Promise<void> {
+  const element = normalizeResourceElementRef(arg);
+  if (!element) {
+    void vscode.window.showWarningMessage('无法识别资源元素，请从 Resources 树重新选择');
+    return;
+  }
+
   const tcaseUri = getActiveTcaseUri();
   if (!tcaseUri) {
     void vscode.window.showWarningMessage('请先打开序列表编辑器');
@@ -19,7 +25,6 @@ export async function insertResourceElement(element: ResourceElementRef): Promis
   }
 
   const { stepId } = getSelectedStep();
-  const section: StepSection = 'steps';
 
   const args = element.defaultArgs.map((value) => ({
     value,
@@ -27,7 +32,8 @@ export async function insertResourceElement(element: ResourceElementRef): Promis
   }));
 
   await applyIrChange(tcaseUri, (ir) => {
-    const steps = getSectionSteps(ir, section);
+    const anchor = resolveInsertAnchor(ir, stepId);
+    const steps = getSectionSteps(ir, anchor.section);
     const newStep = createKeywordStep(element.library, element.keyword, args);
     newStep.metadata = {
       ...newStep.metadata,
@@ -40,8 +46,10 @@ export async function insertResourceElement(element: ResourceElementRef): Promis
     if (element.summary) {
       newStep.comment = `${element.fullAlias} — ${element.summary}`;
     }
-    setSectionSteps(ir, section, insertAfter(steps, stepId, newStep));
+    setSectionSteps(ir, anchor.section, insertAfter(steps, anchor.afterId, newStep));
   });
 
   void vscode.window.setStatusBarMessage(`已插入别名: ${element.fullAlias}`, 2500);
 }
+
+export type { ResourceElementItemRef };

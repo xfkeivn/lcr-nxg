@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://taf.local/schemas/project.config.schema.json",
+  "title": "TAF Project Configuration",
+  "description": "项目级配置：Python/RF 运行时、关键字库加载、全局变量。",
+  "type": "object",
+  "required": ["schemaVersion", "name"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "配置 schema 版本，semver major.minor"
+    },
+    "name": { "type": "string", "description": "项目名称" },
+    "description": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "modifiedAt": { "type": "string", "format": "date-time" },
+    "python": {
+      "type": "object",
+      "description": "Python 运行时配置，用于 libdoc/关键字发现与用例执行",
+      "properties": {
+        "executable": {
+          "type": "string",
+          "description": "Python 可执行文件路径，支持 ${project}、${workspace} 变量"
+        },
+        "useBundled": {
+          "type": "boolean",
+          "default": true,
+          "description": "true 时使用安装包内置 Python，忽略 executable"
+        },
+        "venv": {
+          "type": "string",
+          "description": "可选虚拟环境目录"
+        },
+        "extraPaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "追加到 PYTHONPATH 的目录"
+        }
+      }
+    },
+    "robotFramework": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string", "default": "7.0", "description": "锁定的 RF 主版本" },
+        "autoReloadKeywords": {
+          "type": "boolean",
+          "default": true,
+          "description": "自定义 .py 库变更时自动刷新关键字树"
+        }
+      }
+    },
+    "keywords": {
+      "type": "object",
+      "description": "关键字库加载策略",
+      "properties": {
+        "defaultLibraries": {
+          "type": "object",
+          "description": "默认加载的内置库",
+          "properties": {
+            "builtin": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": ["BuiltIn"],
+              "description": "RF 标准 BuiltIn 库关键字"
+            },
+            "flowControl": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["IF", "FOR", "WHILE", "TRY", "GROUP"]
+              },
+              "default": ["IF", "FOR"],
+              "description": "流程控制块，映射为序列表 If/For 等节点"
+            }
+          }
+        },
+        "standardLibraries": {
+          "type": "array",
+          "description": "额外导入的 RF 标准库",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "库名，如 Collections、OperatingSystem"
+              },
+              "enabled": { "type": "boolean", "default": true },
+              "arguments": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Library 导入参数"
+              }
+            }
+          }
+        },
+        "remoteLibraries": {
+          "type": "array",
+          "description": "RF Remote Library",
+          "items": {
+            "type": "object",
+            "required": ["uri"],
+            "properties": {
+              "uri": { "type": "string" },
+              "enabled": { "type": "boolean", "default": true },
+              "timeout": { "type": "string", "default": "60s" },
+              "retryCount": { "type": "integer", "default": 3 },
+              "retryInterval": { "type": "string", "default": "5s" }
+            }
+          }
+        },
+        "customLibraries": {
+          "type": "array",
+          "description": "自定义 Python 关键字库 (.py)",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "显示名，默认取模块名"
+              },
+              "path": {
+                "type": "string",
+                "description": "相对项目根的 .py 文件路径"
+              },
+              "enabled": { "type": "boolean", "default": true },
+              "arguments": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "searchPaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "关键字搜索目录，用于发现未显式注册的 .py 库"
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "项目级 RF 变量"
+    },
+    "resourcesManifest": {
+      "type": "string",
+      "default": "resources/resources.json",
+      "description": "统一资源清单文件路径（相对项目根）"
+    }
+  },
+  "additionalProperties": false
+}

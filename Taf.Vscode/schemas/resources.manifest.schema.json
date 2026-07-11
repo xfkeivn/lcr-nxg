@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://taf.local/schemas/resources.manifest.schema.json",
+  "title": "TAF Unified Resources Manifest",
+  "description": "统一资源清单：合并原 resources.json（协议数据库别名）与 hardware.json（硬件 I/O），按 resource-types.catalog.json 中的 type 配置实例。",
+  "type": "object",
+  "required": ["schemaVersion", "entries"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "catalogVersion": {
+      "type": "string",
+      "description": "引用的 resource-types.catalog.json schemaVersion"
+    },
+    "entries": {
+      "type": "object",
+      "description": "资源别名 → 实例配置，键为逻辑别名（如 CAN.Gateway、CAN.Ch0）",
+      "additionalProperties": {
+        "$ref": "#/$defs/resourceEntry"
+      }
+    }
+  },
+  "$defs": {
+    "resourceEntry": {
+      "type": "object",
+      "required": ["type", "category"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "资源类型 ID，对应 resource-types.catalog.json types[].id"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["network", "diagnostic", "measurement", "third_party"]
+        },
+        "alias": {
+          "type": "string",
+          "description": "逻辑别名，默认同 entries 的键"
+        },
+        "enabled": { "type": "boolean", "default": true },
+        "description": { "type": "string" },
+        "file": { "type": "string", "description": "数据库/配置文件，相对 resources/ 目录" },
+        "index": { "type": "string", "description": "索引文件路径" },
+        "properties": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "类型相关参数，字段定义见 resource-types.catalog.json 中对应 type 的 parameters"
+        },
+        "binding": {
+          "type": "object",
+          "properties": {
+            "physicalDevice": { "type": "string" },
+            "physicalChannel": { "type": "string" },
+            "driver": { "type": "string" },
+            "notes": { "type": "string" }
+          },
+          "additionalProperties": true,
+          "description": "物理仪器绑定（measurement 类资源常用）"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

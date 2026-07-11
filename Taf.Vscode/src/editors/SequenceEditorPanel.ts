@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { bindSequenceEditor } from './sequenceEditorCore';
 import { getDistResourceRoots } from './webviewAssets';
 import { getActiveTcaseUri, setActiveTcaseUri } from '../state/activeEditor';
+import { registerSequencePanel, unregisterSequencePanel } from './sequenceEditorPanelRegistry';
 
 const panelType = 'tafSequenceEditor';
 const panels = new Map<string, vscode.WebviewPanel>();
@@ -42,8 +43,10 @@ export async function openSequenceEditorPanel(
   );
 
   panels.set(key, panel);
+  registerSequencePanel(uri, panel);
   panel.onDidDispose(() => {
     panels.delete(key);
+    unregisterSequencePanel(uri);
     if (getActiveTcaseUri()?.toString() === key) {
       setActiveTcaseUri(null);
     }
@@ -51,6 +54,11 @@ export async function openSequenceEditorPanel(
 
   setActiveTcaseUri(uri);
   bindSequenceEditor(context, panel, document);
+  await vscode.window.showTextDocument(document, {
+    viewColumn: panel.viewColumn,
+    preserveFocus: true,
+    preview: false,
+  });
   void vscode.commands.executeCommand('taf.stepProperties.focus');
 }
 
@@ -60,4 +68,9 @@ export function refreshSequencePanel(tcaseUri: vscode.Uri, ir: unknown): void {
   if (panel) {
     panel.webview.postMessage({ type: 'load', document: ir });
   }
+}
+
+/** Close sequence editor for a test case (e.g. after delete/rename). */
+export function closeSequenceEditorPanel(tcaseUri: vscode.Uri): void {
+  panels.get(tcaseUri.toString())?.dispose();
 }

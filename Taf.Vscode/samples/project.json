@@ -1,12 +1,44 @@
 {
-  "schemaVersion": "1.0",
+  "$schema": "../schemas/project.config.schema.json",
+  "schemaVersion": "1.1",
   "name": "TAF Samples",
-  "rfVersion": "7.0",
-  "pythonPath": "./python",
+  "description": "TAF 示例项目 — 序列表、资源别名、关键字库配置",
   "createdAt": "2026-07-09T00:00:00Z",
-  "modifiedAt": "2026-07-10T00:00:00Z",
-  "defaultSettings": {
-    "libraries": ["BuiltIn", "Collections", "UDS", "CAN"],
-    "variables": {}
-  }
+  "modifiedAt": "2026-07-10T14:00:00Z",
+  "python": {
+    "useBundled": true,
+    "executable": "${project}/python/python.exe",
+    "extraPaths": ["keywords/"]
+  },
+  "robotFramework": {
+    "version": "7.0",
+    "autoReloadKeywords": true
+  },
+  "keywords": {
+    "defaultLibraries": {
+      "builtin": ["BuiltIn"],
+      "flowControl": ["IF", "FOR"]
+    },
+    "standardLibraries": [
+      { "name": "Collections", "enabled": true },
+      { "name": "String", "enabled": true },
+      { "name": "UDS", "enabled": true, "arguments": [] },
+      { "name": "CAN", "enabled": true, "arguments": [] }
+    ],
+    "remoteLibraries": [],
+    "customLibraries": [
+      {
+        "name": "SampleKeywords",
+        "path": "keywords/sample_keywords.py",
+        "enabled": true,
+        "arguments": []
+      }
+    ],
+    "searchPaths": ["keywords/"]
+  },
+  "variables": {
+    "PROJECT_NAME": "TAF Samples",
+    "DEFAULT_TIMEOUT": "30s"
+  },
+  "resourcesManifest": "resources/resources.json"
 }

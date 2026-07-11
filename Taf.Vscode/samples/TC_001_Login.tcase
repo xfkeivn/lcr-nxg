@@ -15,7 +15,10 @@
         "title": "用户登录",
         "status": "Implemented"
       }
-    ]
+    ],
+    "ui": {
+      "setupCollapsed": true
+    }
   },
   "setup": [
     {
@@ -98,14 +101,14 @@
   ],
   "steps": [
     {
-      "id": "step-1783661020980",
+      "id": "step-1783663964211",
       "nodeType": "Keyword",
       "keywordCall": {
         "library": "UDS",
-        "name": "Read DTC",
+        "name": "Diagnostic Session Control",
         "arguments": [
           {
-            "value": "",
+            "value": "0x03",
             "valueType": "literal"
           }
         ]
@@ -165,25 +168,6 @@
       "comment": "XCP.Engine.FuelMap — %"
     },
     {
-      "id": "step-1783663964211",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "UDS",
-        "name": "Diagnostic Session Control",
-        "arguments": [
-          {
-            "value": "0x03",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        }
-      }
-    },
-    {
       "id": "step-1783661788376",
       "nodeType": "Keyword",
       "keywordCall": {
@@ -228,7 +212,8 @@
         "name": "Read Variable",
         "arguments": [
           {
-            "value": "${XCP.Engine.CoolantTemp}",
+            "name": "Arg1",
+            "value": "${XCP.Engine.CoolantTemp}1",
             "valueType": "variable"
           }
         ]
@@ -244,6 +229,25 @@
         }
       },
       "comment": "XCP.Engine.CoolantTemp — degC"
+    },
+    {
+      "id": "step-1783661020980",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "UDS",
+        "name": "Read DTC",
+        "arguments": [
+          {
+            "value": "",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        }
+      }
     },
     {
       "id": "step-1783661707501",
@@ -269,43 +273,6 @@
         }
       },
       "comment": "XCP.Engine.EngSpeed — rpm"
-    },
-    {
-      "id": "step-1783661700352",
-      "nodeType": "Keyword",
-      "keywordCall": {
-        "library": "CAN",
-        "name": "Assert Signal",
-        "arguments": [
-          {
-            "value": "${CAN.Ch0}",
-            "valueType": "variable"
-          },
-          {
-            "value": "${CAN.Gateway.EngineMsg}",
-            "valueType": "variable"
-          },
-          {
-            "value": "${CAN.Gateway.EngineMsg.EngineTemp}",
-            "valueType": "variable"
-          },
-          {
-            "value": "> 0",
-            "valueType": "literal"
-          }
-        ]
-      },
-      "metadata": {
-        "ui": {
-          "expanded": true
-        },
-        "resourceRef": {
-          "alias": "CAN.Gateway.EngineMsg.EngineTemp",
-          "kind": "EngineMsg.EngineTemp",
-          "elementKind": "signal"
-        }
-      },
-      "comment": "CAN.Gateway.EngineMsg.EngineTemp — degC"
     },
     {
       "id": "step-1783661697024",
@@ -389,6 +356,43 @@
           "expanded": true
         }
       }
+    },
+    {
+      "id": "step-1783661700352",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "CAN",
+        "name": "Assert Signal",
+        "arguments": [
+          {
+            "value": "${CAN.Ch0}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg}",
+            "valueType": "variable"
+          },
+          {
+            "value": "${CAN.Gateway.EngineMsg.EngineTemp}",
+            "valueType": "variable"
+          },
+          {
+            "value": "> 0",
+            "valueType": "literal"
+          }
+        ]
+      },
+      "metadata": {
+        "ui": {
+          "expanded": true
+        },
+        "resourceRef": {
+          "alias": "CAN.Gateway.EngineMsg.EngineTemp",
+          "kind": "EngineMsg.EngineTemp",
+          "elementKind": "signal"
+        }
+      },
+      "comment": "CAN.Gateway.EngineMsg.EngineTemp — degC"
     },
     {
       "id": "step-1783663950394",
@@ -561,6 +565,76 @@
       }
     },
     {
+      "id": "step-1783693768408",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Fail",
+        "arguments": [
+          {
+            "value": "message",
+            "valueType": "literal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783693762894",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783693760216",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783693759348",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step-1783693758365",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
+      }
+    },
+    {
       "id": "import-for-1783660217175-xw80",
       "nodeType": "For",
       "keywordCall": {
@@ -591,11 +665,25 @@
               }
             ]
           }
+        },
+        {
+          "id": "step-1783693778397",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "BuiltIn",
+            "name": "Set Variable",
+            "arguments": [
+              {
+                "value": "${value}",
+                "valueType": "variable"
+              }
+            ]
+          }
         }
       ],
       "metadata": {
         "ui": {
-          "expanded": false
+          "expanded": true
         }
       }
     },
@@ -630,11 +718,54 @@
           }
         ]
       },
-      "children": [],
+      "children": [
+        {
+          "id": "step-1783693783596",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "UDS",
+            "name": "Read DTC",
+            "arguments": [
+              {
+                "value": "",
+                "valueType": "literal"
+              }
+            ]
+          }
+        },
+        {
+          "id": "step-1783693787347",
+          "nodeType": "Keyword",
+          "keywordCall": {
+            "library": "UDS",
+            "name": "Security Access",
+            "arguments": [
+              {
+                "value": "0x01",
+                "valueType": "literal"
+              }
+            ]
+          }
+        }
+      ],
       "metadata": {
         "ui": {
           "expanded": true
         }
+      }
+    },
+    {
+      "id": "step-1783693757180",
+      "nodeType": "Keyword",
+      "keywordCall": {
+        "library": "BuiltIn",
+        "name": "Should Be True",
+        "arguments": [
+          {
+            "value": "${condition}",
+            "valueType": "variable"
+          }
+        ]
       }
     },
     {
@@ -653,7 +784,7 @@
       "children": [],
       "metadata": {
         "ui": {
-          "expanded": false
+          "expanded": true
         }
       }
     }

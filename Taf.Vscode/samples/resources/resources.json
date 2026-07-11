@@ -1,11 +1,143 @@
 {
-  "aliases": {
-    "XCP.Resource1": {
+  "schemaVersion": "1.1",
+  "catalogVersion": "1.0",
+  "entries": {
+    "CAN.Ch0": {
+      "type": "can_channel",
+      "category": "measurement",
+      "alias": "CAN.Ch0",
+      "description": "主 CAN 通道",
+      "properties": {
+        "channelIndex": 0,
+        "bitrate": 500000,
+        "fd": false
+      },
+      "binding": {
+        "physicalDevice": "Vector VN1630 #1",
+        "physicalChannel": "CAN1",
+        "driver": "Vector"
+      }
+    },
+    "LIN.Ch0": {
+      "type": "lin_channel",
+      "category": "measurement",
+      "alias": "LIN.Ch0",
+      "description": "LIN 主通道",
+      "properties": {
+        "channelIndex": 0,
+        "baudrate": 19200,
+        "master": true
+      },
+      "binding": {
+        "driver": "Vector"
+      }
+    },
+    "PWM.Ch0": {
+      "type": "pwm",
+      "category": "measurement",
+      "alias": "PWM.Ch0",
+      "description": "PWM 输出通道 0",
+      "properties": {
+        "channel": 0,
+        "frequency": 1000,
+        "dutyCycle": 50
+      },
+      "binding": {}
+    },
+    "CAN.Gateway": {
+      "type": "dbc",
+      "category": "network",
+      "alias": "CAN.Gateway",
+      "file": "gateway.dbc",
+      "index": "gateway.dbc.index.json",
+      "description": "网关 CAN 数据库1",
+      "properties": {
+        "file": "1",
+        "index": "{file}.index.json",
+        "node": "ECU"
+      },
+      "binding": {
+        "physicalDevice": "",
+        "physicalChannel": "",
+        "driver": "",
+        "notes": ""
+      }
+    },
+    "LIN.Door": {
+      "type": "ldf",
+      "category": "network",
+      "alias": "LIN.Door",
+      "description": "车门 LIN 网络",
+      "file": "door.ldf",
+      "index": "door.ldf.index.json",
+      "properties": {
+        "channel": "${LIN.Ch0}"
+      }
+    },
+    "UDS.ECU": {
+      "type": "odx",
+      "category": "diagnostic",
+      "alias": "UDS.ECU",
+      "description": "ECU UDS 诊断数据库",
+      "file": "ecu.odx",
+      "index": "ecu.odx.index.json",
+      "properties": {
+        "variant": "ECU",
+        "channel": "${CAN.Ch0}",
+        "sessionType": "extended"
+      }
+    },
+    "XCP.Engine": {
       "type": "a2l",
+      "category": "diagnostic",
+      "alias": "XCP.Engine",
+      "description": "发动机 XCP 标定",
       "file": "engine.a2l",
       "index": "engine.a2l.index.json",
-      "description": "XCP resource",
-      "channel": "${XCP.Ecu0}"
+      "properties": {
+        "channel": "${CAN.Ch0}",
+        "transport": "CAN"
+      }
+    },
+    "Serial1": {
+      "type": "serial_port",
+      "category": "measurement",
+      "alias": "Serial1",
+      "description": "RS-232/RS-485 串口设备。",
+      "properties": {
+        "port": "COM1",
+        "baudrate": 115200,
+        "parity": "none",
+        "dataBits": 8,
+        "stopBits": 1
+      },
+      "binding": {}
+    },
+    "labcar.1": {
+      "type": "labcar",
+      "category": "third_party",
+      "alias": "labcar.1",
+      "description": "LABCAR XIL API 实验环境连接。",
+      "properties": {
+        "host": "localhost",
+        "xilVersion": "2.2.0",
+        "timeout": 30
+      },
+      "binding": {}
+    },
+    "LIN.Ch1": {
+      "type": "lin_channel",
+      "category": "measurement",
+      "alias": "LIN.Ch1",
+      "description": "LIN 总线硬件通道。",
+      "properties": {
+        "channelIndex": 0,
+        "baudrate": 19200,
+        "master": true,
+        "physicalChannel": "LIN1",
+        "driver": "Vector"
+      },
+      "binding": {}
     }
   }
 }

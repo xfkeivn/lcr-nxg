@@ -1,50 +1,68 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onMessage, postMessage, getState, setState } from './bridge/vscode';
-import type { TestCaseIr, StepStatus, StepColumnField, MetaField } from './models/sequence';
-import { flattenToRows, toggleStepExpandedInIr, type StepSection } from './models/sequence';
+import type { TestCaseIr, StepStatus, StepColumnField, MetaField, StepSection } from './models/sequence';
+import { flattenUnifiedIrToRows, toggleStepExpandedInIr, toggleSectionCollapsedInIr, collectAllStepIds } from './models/sequence';
 import { SequenceStepTable } from './components/SequenceStepTable';
 import { MetaPanel } from './components/MetaPanel';
 import { StepToolbar } from './components/StepToolbar';
 
-const SECTIONS: { id: StepSection; label: string }[] = [
-  { id: 'setup', label: 'Setup' },
-  { id: 'steps', label: 'Steps' },
-  { id: 'teardown', label: 'Teardown' },
-  { id: 'meta', label: 'Meta' },
-];
+type ViewMode = 'sequence' | 'meta';
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
 
 export default function App() {
   const [doc, setDoc] = useState<TestCaseIr | null>(null);
-  const [section, setSection] = useState<StepSection>(getState()?.activeSection ?? 'steps');
-  const [selectedId, setSelectedId] = useState<string | null>(getState()?.selectedStepId ?? null);
+  const [view, setView] = useState<ViewMode>(getState()?.activeSection === 'meta' ? 'meta' : 'sequence');
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    getState()?.selectedStepId ? [getState()!.selectedStepId!] : []
+  );
   const [selectedField, setSelectedField] = useState<StepColumnField | null>(
     getState()?.selectedField ?? null
   );
   const [selectedMetaField, setSelectedMetaField] = useState<MetaField | null>(
     getState()?.selectedMetaField ?? null
   );
+  const [selectedSection, setSelectedSection] = useState<StepSection>(
+    getState()?.activeSection && getState()?.activeSection !== 'meta'
+      ? (getState()!.activeSection as StepSection)
+      : 'steps'
+  );
   const [execStatus, setExecStatus] = useState<Record<string, StepStatus>>({});
+  const [clipboardCount, setClipboardCount] = useState(0);
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
 
   useEffect(() => {
     postMessage({ type: 'ready' });
     return onMessage((event) => {
       const msg = event.data;
       switch (msg.type) {
-        case 'load':
+        case 'load': {
+          const validIds = collectAllStepIds(msg.document);
           setDoc(msg.document);
+          setSelectedIds((prev) => {
+            const kept = prev.filter((id) => validIds.has(id));
+            if (kept.length) {
+              return kept;
+            }
+            const restore = msg.selectedStepId ?? getState()?.selectedStepId;
+            if (restore && validIds.has(restore)) {
+              return [restore];
+            }
+            return [];
+          });
           break;
+        }
         case 'stepSelected':
-          setSelectedId(msg.stepId);
           if (msg.field) {
             setSelectedField(msg.field);
           }
           setSelectedMetaField(null);
-          setState({
-            selectedStepId: msg.stepId,
-            selectedField: msg.field,
-            activeSection: section,
-            selectedMetaField: undefined,
-          });
           break;
         case 'execState':
           setExecStatus((prev) => ({ ...prev, [msg.stepId]: msg.status }));
@@ -52,46 +70,74 @@ export default function App() {
         case 'execClear':
           setExecStatus({});
           break;
+        case 'execHighlight':
+          setSelectedIds([msg.stepId]);
+          setSelectedField('name');
+          break;
+        case 'clipboardReady':
+          setClipboardCount(msg.count ?? 0);
+          break;
       }
     });
-  }, [section]);
+  }, []);
 
-  const sectionSteps = useMemo(() => {
-    if (!doc || section === 'meta') {
-      return [];
-    }
-    switch (section) {
-      case 'setup':
-        return doc.setup ?? [];
-      case 'teardown':
-        return doc.teardown ?? [];
-      default:
-        return doc.steps;
-    }
-  }, [doc, section]);
+  const rows = useMemo(
+    () => (doc ? flattenUnifiedIrToRows(doc, execStatus) : []),
+    [doc, execStatus]
+  );
 
-  const rows = useMemo(() => flattenToRows(sectionSteps, execStatus), [sectionSteps, execStatus]);
+  const primarySelectedId = selectedIds[0] ?? null;
 
-  const handleSelect = useCallback(
-    (stepId: string, field: StepColumnField) => {
-      setSelectedId(stepId);
-      setSelectedField(field);
-      setSelectedMetaField(null);
+  const persistSelection = useCallback(
+    (ids: string[], field: StepColumnField | null, section: StepSection) => {
       setState({
-        selectedStepId: stepId,
-        selectedField: field,
+        selectedStepId: ids[0],
+        selectedField: field ?? undefined,
         activeSection: section,
         selectedMetaField: undefined,
       });
+    },
+    []
+  );
+
+  const handleSelect = useCallback(
+    (stepId: string, field: StepColumnField, section: StepSection, additive: boolean, range: boolean) => {
+      const stepRows = rows.filter((r) => !r.isSectionHeader && !r.isEndMarker);
+      let nextIds: string[];
+
+      if (range && lastClickedId) {
+        const a = stepRows.findIndex((r) => r.id === lastClickedId);
+        const b = stepRows.findIndex((r) => r.id === stepId);
+        if (a >= 0 && b >= 0) {
+          const [from, to] = a < b ? [a, b] : [b, a];
+          nextIds = stepRows.slice(from, to + 1).map((r) => r.id);
+        } else {
+          nextIds = [stepId];
+        }
+      } else if (additive) {
+        nextIds = selectedIds.includes(stepId)
+          ? selectedIds.filter((id) => id !== stepId)
+          : [...selectedIds, stepId];
+      } else {
+        nextIds = [stepId];
+      }
+
+      setSelectedIds(nextIds);
+      setSelectedField(field);
+      setSelectedSection(section);
+      setSelectedMetaField(null);
+      setLastClickedId(stepId);
+      persistSelection(nextIds, field, section);
       postMessage({ type: 'selectStep', stepId, field, section });
     },
-    [section]
+    [lastClickedId, persistSelection, rows, selectedIds]
   );
 
   const handleSelectMeta = useCallback((field: MetaField) => {
-    setSelectedId(null);
+    setSelectedIds([]);
     setSelectedField(null);
     setSelectedMetaField(field);
+    setView('meta');
     setState({
       selectedStepId: undefined,
       selectedField: undefined,
@@ -101,31 +147,109 @@ export default function App() {
     postMessage({ type: 'selectMeta', field, section: 'meta' });
   }, []);
 
-  const handleToggleExpand = useCallback(
-    (stepId: string) => {
-      setDoc((prev) => {
-        if (!prev) {
-          return prev;
-        }
-        const next = structuredClone(prev) as TestCaseIr;
-        toggleStepExpandedInIr(next, stepId, section);
-        return next;
-      });
-      postMessage({ type: 'toggleExpand', stepId, section });
+  const handleToggleExpand = useCallback((stepId: string) => {
+    setDoc((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      const next = structuredClone(prev) as TestCaseIr;
+      toggleStepExpandedInIr(next, stepId);
+      return next;
+    });
+    postMessage({ type: 'toggleExpand', stepId, section: selectedSection });
+  }, [selectedSection]);
+
+  const handleToggleSectionCollapse = useCallback((section: 'setup' | 'teardown') => {
+    setDoc((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      const next = structuredClone(prev) as TestCaseIr;
+      toggleSectionCollapsedInIr(next, section);
+      return next;
+    });
+    postMessage({ type: 'toggleSectionCollapse', section });
+  }, []);
+
+  const postWithSection = useCallback(
+    (payload: Record<string, unknown>) => {
+      postMessage({ ...payload, section: selectedSection });
     },
-    [section]
+    [selectedSection]
   );
 
-  const withSection = useCallback(
-    <T extends object>(payload: T): T & { section: StepSection } => ({ ...payload, section }),
-    [section]
-  );
+  const copySteps = useCallback(() => {
+    if (!selectedIds.length) {
+      return;
+    }
+    postMessage({ type: 'copySteps', stepIds: selectedIds });
+  }, [selectedIds]);
+
+  const cutSteps = useCallback(() => {
+    if (!selectedIds.length) {
+      return;
+    }
+    postMessage({ type: 'cutSteps', stepIds: selectedIds });
+    setSelectedIds([]);
+  }, [selectedIds]);
+
+  const pasteSteps = useCallback(() => {
+    postMessage({
+      type: 'pasteSteps',
+      afterId: primarySelectedId,
+      section: selectedSection,
+    });
+  }, [primarySelectedId, selectedSection]);
+
+  const deleteSteps = useCallback(() => {
+    if (!selectedIds.length) {
+      return;
+    }
+    postMessage({ type: 'deleteSteps', stepIds: selectedIds });
+    setSelectedIds([]);
+  }, [selectedIds]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) {
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        postMessage({ type: 'saveDocument' });
+        return;
+      }
+      if (view !== 'sequence') {
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        copySteps();
+      } else if (mod && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        cutSteps();
+      } else if (mod && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        pasteSteps();
+      } else if (e.key === 'Delete') {
+        e.preventDefault();
+        deleteSteps();
+      } else if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        postMessage({ type: 'saveDocument' });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [copySteps, cutSteps, deleteSteps, pasteSteps, view]);
 
   if (!doc) {
     return <div className="loading">加载序列表…</div>;
   }
 
-  const isMeta = section === 'meta';
+  const isMeta = view === 'meta';
+  const stepRowCount = rows.filter((r) => !r.isSectionHeader && !r.isEndMarker).length;
 
   return (
     <div className="app">
@@ -136,79 +260,97 @@ export default function App() {
         </div>
         {!isMeta && (
           <StepToolbar
-            selectedId={selectedId}
-            onSimulateRun={() => postMessage({ type: 'simulateRun' })}
+            selectedCount={selectedIds.length}
+            clipboardCount={clipboardCount}
+            onRun={() => postMessage({ type: 'runTestCase' })}
+            onDebug={() => postMessage({ type: 'debugTestCase' })}
             onInsert={() =>
-              postMessage(withSection({ type: 'insertStep', afterId: selectedId, nodeType: 'Keyword' }))
+              postMessage({
+                type: 'insertStep',
+                afterId: primarySelectedId,
+                nodeType: 'Keyword',
+                section: selectedSection,
+              })
             }
             onInsertIf={() =>
-              postMessage(withSection({ type: 'insertStep', afterId: selectedId, nodeType: 'If' }))
+              postMessage({
+                type: 'insertStep',
+                afterId: primarySelectedId,
+                nodeType: 'If',
+                section: selectedSection,
+              })
             }
-            onDelete={() => selectedId && postMessage(withSection({ type: 'deleteStep', stepId: selectedId }))}
+            onCopy={copySteps}
+            onCut={cutSteps}
+            onPaste={pasteSteps}
+            onDelete={deleteSteps}
             onMoveUp={() =>
-              selectedId && postMessage(withSection({ type: 'moveStep', stepId: selectedId, direction: 'up' }))
+              primarySelectedId &&
+              postWithSection({ type: 'moveStep', stepId: primarySelectedId, direction: 'up' })
             }
             onMoveDown={() =>
-              selectedId && postMessage(withSection({ type: 'moveStep', stepId: selectedId, direction: 'down' }))
+              primarySelectedId &&
+              postWithSection({ type: 'moveStep', stepId: primarySelectedId, direction: 'down' })
             }
-            onToggleSkip={() => selectedId && postMessage(withSection({ type: 'toggleSkip', stepId: selectedId }))}
+            onToggleSkip={() =>
+              primarySelectedId && postWithSection({ type: 'toggleSkip', stepId: primarySelectedId })
+            }
+            onToggleBreakpoint={() =>
+              primarySelectedId && postWithSection({ type: 'toggleBreakpoint', stepId: primarySelectedId })
+            }
+            onContinue={() => postMessage({ type: 'debugContinue' })}
+            onStepOver={() => postMessage({ type: 'debugStepOver' })}
           />
         )}
       </header>
       <nav className="section-tabs">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={section === s.id ? 'active' : ''}
-            onClick={() => {
-              setSection(s.id);
-              setSelectedId(null);
-              setSelectedField(null);
-              setSelectedMetaField(s.id === 'meta' ? 'documentation' : null);
-              setState({
-                activeSection: s.id,
-                selectedStepId: undefined,
-                selectedField: undefined,
-                selectedMetaField: s.id === 'meta' ? 'documentation' : undefined,
-              });
-              if (s.id === 'meta') {
-                postMessage({ type: 'selectMeta', field: 'documentation', section: 'meta' });
-              }
-            }}
-          >
-            {s.label}
-            {s.id !== 'meta' && (
-              <span className="tab-count">
-                {s.id === 'setup'
-                  ? (doc.setup?.length ?? 0)
-                  : s.id === 'teardown'
-                    ? (doc.teardown?.length ?? 0)
-                    : doc.steps.length}
-              </span>
-            )}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={view === 'sequence' ? 'active' : ''}
+          onClick={() => {
+            setView('sequence');
+            setState({ activeSection: selectedSection });
+          }}
+        >
+          Sequence
+          <span className="tab-count">{stepRowCount}</span>
+        </button>
+        <button
+          type="button"
+          className={view === 'meta' ? 'active' : ''}
+          onClick={() => {
+            setView('meta');
+            setSelectedMetaField('documentation');
+            handleSelectMeta('documentation');
+          }}
+        >
+          Meta
+        </button>
       </nav>
       {isMeta ? (
         <MetaPanel doc={doc} selectedField={selectedMetaField} onSelectField={handleSelectMeta} />
       ) : (
         <SequenceStepTable
           rows={rows}
-          selectedId={selectedId}
+          selectedIds={selectedIds}
           selectedField={selectedField}
           onSelect={handleSelect}
           onToggleExpand={handleToggleExpand}
+          onToggleSectionCollapse={handleToggleSectionCollapse}
           onReorder={(stepId, targetStepId, position) =>
-            postMessage(withSection({ type: 'reorderStep', stepId, targetStepId, position }))
+            postMessage({ type: 'reorderStep', stepId, targetStepId, position })
+          }
+          onToggleBreakpoint={(stepId) =>
+            postMessage({ type: 'toggleBreakpoint', stepId, section: selectedSection })
           }
         />
       )}
       <footer className="footer">
-        {SECTIONS.find((s) => s.id === section)?.label}
         {isMeta
-          ? ' · 用例元数据'
-          : ` · ${rows.length} 步 · 选中 ${selectedId ?? '—'}${selectedField ? ` · ${selectedField}` : ''}`}
+          ? 'Meta · 用例元数据'
+          : `Sequence · ${stepRowCount} 步 · 选中 ${selectedIds.length || '—'}${
+              selectedField ? ` · ${selectedField}` : ''
+            }${clipboardCount ? ` · 剪贴板 ${clipboardCount}` : ''}`}
       </footer>
     </div>
   );

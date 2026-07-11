@@ -14,6 +14,7 @@
   },
   "categories": ["Other"],
   "activationEvents": [
+    "onStartupFinished",
     "onCommand:taf.openSequenceEditor",
     "onCommand:taf.syncToRobot",
     "onCommand:taf.syncFromRobot",
@@ -23,17 +24,68 @@
     "onView:taf.keywords",
     "onView:taf.projectExplorer",
     "onView:taf.resources",
-    "onView:taf.hardware",
-    "onView:taf.hardwareProperties",
     "onView:taf.resourceProperties",
     "onCommand:taf.addTestSuite",
     "onCommand:taf.addTestCase",
     "onCommand:taf.addResource",
     "onCommand:taf.deleteResource",
-    "onCommand:taf.selectResource"
+    "onCommand:taf.selectResource",
+    "onCommand:taf.saveResourceProperties",
+    "onCommand:taf.saveActiveTcase",
+    "onCommand:taf.deleteTestCase",
+    "onCommand:taf.copyTestCase",
+    "onCommand:taf.renameTestCase"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "breakpoints": [
+      {
+        "language": "robotframework"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "taf",
+        "label": "TAF Robot Framework",
+        "languages": ["robotframework"],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "target": {
+                "type": "string",
+                "description": "Robot file or directory relative to cwd"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory"
+              },
+              "noDebug": {
+                "type": "boolean",
+                "default": false
+              },
+              "attachPython": {
+                "type": "boolean",
+                "default": true
+              },
+              "python": {
+                "type": "string",
+                "description": "Python executable"
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "name": "TAF: Debug Current Test Case",
+            "type": "taf",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "target": "${file}",
+            "attachPython": true
+          }
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "taf.openSequenceEditor",
@@ -77,6 +129,21 @@
         "icon": "$(new-file)"
       },
       {
+        "command": "taf.deleteTestCase",
+        "title": "TAF: Delete Test Case",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "taf.copyTestCase",
+        "title": "TAF: Copy Test Case",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "taf.renameTestCase",
+        "title": "TAF: Rename Test Case",
+        "icon": "$(edit)"
+      },
+      {
         "command": "taf.addResource",
         "title": "TAF: Add Resource",
         "icon": "$(add)"
@@ -87,24 +154,38 @@
         "icon": "$(trash)"
       },
       {
-        "command": "taf.addHardware",
-        "title": "TAF: Add Virtual Hardware",
-        "icon": "$(add)"
+        "command": "taf.saveResourceProperties",
+        "title": "Save",
+        "icon": "$(save)",
+        "enablement": "taf.resourcePropertiesDirty && taf.resourcePropertiesHasSelection"
       },
       {
-        "command": "taf.deleteHardware",
-        "title": "TAF: Delete Hardware",
-        "icon": "$(trash)"
-      },
-      {
-        "command": "taf.bindHardware",
-        "title": "TAF: Bind to Physical Device",
-        "icon": "$(link)"
-      },
-      {
-        "command": "taf.refreshHardware",
-        "title": "TAF: Refresh Hardware",
+        "command": "taf.refreshKeywords",
+        "title": "TAF: Refresh Keywords",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "taf.runTestCase",
+        "title": "TAF: Run Test Case",
+        "icon": "$(play)"
+      },
+      {
+        "command": "taf.debugTestCase",
+        "title": "TAF: Debug Test Case",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "taf.showKeywordDocumentation",
+        "title": "TAF: Show Keyword Documentation"
+      },
+      {
+        "command": "taf.saveActiveTcase",
+        "title": "Save Test Case",
+        "icon": "$(save)"
+      },
+      {
+        "command": "taf.toggleStepBreakpoint",
+        "title": "TAF: Toggle Step Breakpoint"
       }
     ],
     "menus": {
@@ -130,6 +211,18 @@
           "command": "taf.openSequenceEditor",
           "when": "resourceExtname == .tcase",
           "group": "navigation"
+        },
+        {
+          "command": "taf.saveActiveTcase",
+          "when": "resourceExtname == .tcase && taf.hasActiveTcase",
+          "group": "navigation@1"
+        }
+      ],
+      "webview/title": [
+        {
+          "command": "taf.saveActiveTcase",
+          "when": "activeWebviewPanelId == 'tafSequenceEditor'",
+          "group": "navigation@1"
         }
       ],
       "view/title": [
@@ -159,14 +252,9 @@
           "group": "navigation@9"
         },
         {
-          "command": "taf.addHardware",
-          "when": "view == taf.hardware",
+          "command": "taf.saveResourceProperties",
+          "when": "view == taf.resourceProperties",
           "group": "navigation@1"
-        },
-        {
-          "command": "taf.refreshHardware",
-          "when": "view == taf.hardware",
-          "group": "navigation@9"
         }
       ],
       "view/item/context": [
@@ -176,9 +264,49 @@
           "group": "inline@1"
         },
         {
+          "command": "taf.openSequenceEditor",
+          "when": "view == taf.projectExplorer && viewItem == testcase",
+          "group": "navigation@1"
+        },
+        {
+          "command": "taf.copyTestCase",
+          "when": "view == taf.projectExplorer && viewItem == testcase",
+          "group": "1_modification@1"
+        },
+        {
+          "command": "taf.renameTestCase",
+          "when": "view == taf.projectExplorer && viewItem == testcase && !taf.projectMultiTestCaseSelected",
+          "group": "1_modification@2"
+        },
+        {
+          "command": "taf.deleteTestCase",
+          "when": "view == taf.projectExplorer && viewItem == testcase",
+          "group": "1_modification@3"
+        },
+        {
+          "command": "taf.copyTestCase",
+          "when": "view == taf.projectExplorer && viewItem == testcase",
+          "group": "inline@1"
+        },
+        {
+          "command": "taf.deleteTestCase",
+          "when": "view == taf.projectExplorer && viewItem == testcase",
+          "group": "inline@2"
+        },
+        {
+          "command": "taf.refreshKeywords",
+          "when": "view == taf.keywords",
+          "group": "navigation@9"
+        },
+        {
           "command": "taf.insertKeyword",
           "when": "view == taf.keywords && viewItem == keyword",
           "group": "inline"
+        },
+        {
+          "command": "taf.showKeywordDocumentation",
+          "when": "view == taf.keywords && viewItem == keyword",
+          "group": "inline@1"
         },
         {
           "command": "taf.insertResourceElement",
@@ -187,34 +315,58 @@
         },
         {
           "command": "taf.deleteResource",
-          "when": "view == taf.resources && viewItem == resourceAlias",
-          "group": "inline@2"
-        },
-        {
-          "command": "taf.bindHardware",
-          "when": "view == taf.hardware && viewItem == hardwareDevice",
-          "group": "inline@1"
-        },
-        {
-          "command": "taf.deleteHardware",
-          "when": "view == taf.hardware && viewItem == hardwareDevice",
+          "when": "view == taf.resources && viewItem == resourceEntry",
           "group": "inline@2"
         }
       ]
     },
+    "keybindings": [
+      {
+        "command": "taf.deleteTestCase",
+        "key": "delete",
+        "when": "view == taf.projectExplorer && taf.projectTestCaseSelected && !inputFocus"
+      },
+      {
+        "command": "taf.copyTestCase",
+        "key": "ctrl+c",
+        "mac": "cmd+c",
+        "when": "view == taf.projectExplorer && taf.projectTestCaseSelected && !inputFocus"
+      },
+      {
+        "command": "taf.saveActiveTcase",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "taf.hasActiveTcase && activeWebviewPanelId == 'tafSequenceEditor'"
+      },
+      {
+        "command": "taf.saveActiveTcase",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "taf.hasActiveTcase && webviewFocus"
+      },
+      {
+        "command": "taf.saveActiveTcase",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "taf.hasActiveTcase && focusedView == 'taf.stepProperties'"
+      },
+      {
+        "command": "taf.saveActiveTcase",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "taf.hasActiveTcase && resourceExtname == .tcase && activeEditorIsDirty"
+      }
+    ],
     "views": {
       "taf-explorer": [
         {
           "id": "taf.projectExplorer",
-          "name": "Project"
+          "name": "Project",
+          "canSelectMany": true
         },
         {
           "id": "taf.resources",
           "name": "Resources"
-        },
-        {
-          "id": "taf.hardware",
-          "name": "Hardware"
         },
         {
           "id": "taf.keywords",
@@ -226,11 +378,6 @@
           "type": "webview",
           "id": "taf.stepProperties",
           "name": "Step Properties"
-        },
-        {
-          "type": "webview",
-          "id": "taf.hardwareProperties",
-          "name": "Hardware Bindings"
         },
         {
           "type": "webview",
@@ -263,6 +410,9 @@
     "watch": "tsc -watch -p ./",
     "build:webview": "npm run build --prefix webview",
     "install:all": "npm install && npm install --prefix webview"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

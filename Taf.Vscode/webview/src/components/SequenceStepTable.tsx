@@ -11,19 +11,27 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import type { SequenceStepRow, StepColumnField } from '../models/sequence';
+import type { SequenceStepRow, StepColumnField, StepSection } from '../models/sequence';
 import { iconForStep } from '../models/sequence';
 
 interface Props {
   rows: SequenceStepRow[];
-  selectedId: string | null;
+  selectedIds: string[];
   selectedField: StepColumnField | null;
-  onSelect: (stepId: string, field: StepColumnField) => void;
+  onSelect: (
+    stepId: string,
+    field: StepColumnField,
+    section: StepSection,
+    additive: boolean,
+    range: boolean
+  ) => void;
   onToggleExpand: (stepId: string) => void;
+  onToggleSectionCollapse: (section: 'setup' | 'teardown') => void;
   onReorder: (stepId: string, targetStepId: string, position: 'before' | 'after') => void;
+  onToggleBreakpoint: (stepId: string) => void;
 }
 
-type DropIndicator = { rowId: string; position: 'before' | 'after' } | null;
+type DropIndicator = { rowId: string; position: 'before' | 'after'; label: string } | null;
 
 function statusClass(status: SequenceStepRow['status']): string {
   switch (status) {
@@ -44,11 +52,21 @@ function indentPx(level: number): number {
   return 12 + level * 24;
 }
 
-function DropLine() {
+function dropLabel(position: 'before' | 'after', row: SequenceStepRow): string {
+  if (row.isSectionHeader) {
+    return position === 'after' ? `插入到「${row.name}」之后` : `插入到「${row.name}」之前`;
+  }
+  return position === 'before' ? `插入到第 ${row.stepNumber} 步之前` : `插入到第 ${row.stepNumber} 步之后`;
+}
+
+function DropSlot({ label }: { label: string }) {
   return (
-    <tr className="drop-indicator-row" aria-hidden>
+    <tr className="drop-slot-row" aria-hidden>
       <td colSpan={6}>
-        <div className="drop-line" />
+        <div className="drop-slot" role="presentation">
+          <div className="drop-slot-marker" aria-hidden />
+          <span className="drop-slot-label">{label}</span>
+        </div>
       </td>
     </tr>
   );
@@ -64,33 +82,105 @@ function computeDropPosition(event: DragOverEvent): 'before' | 'after' {
   return activeMid < overMid ? 'before' : 'after';
 }
 
+function fieldFromTarget(target: EventTarget | null): StepColumnField {
+  if (!(target instanceof HTMLElement)) {
+    return 'name';
+  }
+  const cell = target.closest('td');
+  if (cell?.classList.contains('col-settings')) {
+    return 'settings';
+  }
+  if (cell?.classList.contains('col-description')) {
+    return 'description';
+  }
+  return 'name';
+}
+
 function cellClass(
   row: SequenceStepRow,
   field: StepColumnField,
-  selectedId: string | null,
-  selectedField: StepColumnField | null
+  selectedIds: string[],
+  selectedField: StepColumnField | null,
+  isPrimary: boolean
 ): string {
   const base = `col-${field}`;
-  if (selectedId === row.id && selectedField === field) {
-    return `${base} cell-selected`;
+  const selected = selectedIds.includes(row.id);
+  if (!selected) {
+    return base;
   }
-  return base;
+  if (isPrimary && selectedField === field) {
+    return `${base} cell-selected cell-focus`;
+  }
+  return `${base} cell-in-selection`;
+}
+
+function SectionHeaderRow({
+  row,
+  dropIndicator,
+  onToggleSectionCollapse,
+}: {
+  row: SequenceStepRow;
+  dropIndicator: DropIndicator;
+  onToggleSectionCollapse: (section: 'setup' | 'teardown') => void;
+}) {
+  const { setNodeRef } = useDroppable({ id: row.id });
+  const canCollapse = row.isCollapsible && (row.section === 'setup' || row.section === 'teardown');
+
+  return (
+    <>
+      {dropIndicator?.rowId === row.id && dropIndicator.position === 'before' && (
+        <DropSlot label={dropIndicator.label} />
+      )}
+      <tr ref={setNodeRef} data-row-id={row.id} className={`section-header-row section-${row.section}`}>
+        <td colSpan={6}>
+          <div className="section-header-inner">
+            {canCollapse ? (
+              <button
+                type="button"
+                className="section-expand-btn"
+                title={row.expanded ? '折叠' : '展开'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSectionCollapse(row.section as 'setup' | 'teardown');
+                }}
+              >
+                {row.expanded ? '▼' : '▶'}
+              </button>
+            ) : (
+              <span className="section-expand-placeholder" />
+            )}
+            <span className="section-header-title">{row.name}</span>
+            {row.descriptionText && (
+              <span className="section-header-hint">{row.descriptionText}</span>
+            )}
+          </div>
+        </td>
+      </tr>
+      {dropIndicator?.rowId === row.id && dropIndicator.position === 'after' && (
+        <DropSlot label={dropIndicator.label} />
+      )}
+    </>
+  );
 }
 
 function SequenceRow({
   row,
-  selectedId,
+  selectedIds,
   selectedField,
+  primarySelectedId,
   onSelect,
   onToggleExpand,
   isDragging,
+  onToggleBreakpoint,
 }: {
   row: SequenceStepRow;
-  selectedId: string | null;
+  selectedIds: string[];
   selectedField: StepColumnField | null;
-  onSelect: (stepId: string, field: StepColumnField) => void;
+  primarySelectedId: string | null;
+  onSelect: Props['onSelect'];
   onToggleExpand: (stepId: string) => void;
   isDragging?: boolean;
+  onToggleBreakpoint: (stepId: string) => void;
 }) {
   const { setNodeRef: setDropRef } = useDroppable({
     id: row.id,
@@ -98,7 +188,7 @@ function SequenceRow({
   });
   const draggable = useDraggable({
     id: row.id,
-    disabled: row.isEndMarker,
+    disabled: row.isEndMarker || row.isSectionHeader,
   });
 
   const setRef = (el: HTMLTableRowElement | null) => {
@@ -110,24 +200,59 @@ function SequenceRow({
     ? { transform: `translate3d(${draggable.transform.x}px, ${draggable.transform.y}px, 0)` }
     : undefined;
 
-  const rowSelected = selectedId === row.id;
+  const rowSelected = selectedIds.includes(row.id);
+  const isPrimary = primarySelectedId === row.id;
+
+  const handleRowClick = (e: React.MouseEvent<HTMLTableRowElement>) => {
+    if (row.isEndMarker) {
+      return;
+    }
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) {
+      return;
+    }
+    const field = fieldFromTarget(e.target);
+    onSelect(row.id, field, row.section, e.ctrlKey || e.metaKey, e.shiftKey);
+  };
 
   return (
     <tr
       ref={setRef}
       style={style}
       data-row-id={row.id}
+      data-selected={rowSelected ? 'true' : 'false'}
+      data-primary={isPrimary ? 'true' : 'false'}
+      onClick={handleRowClick}
       className={[
-        row.isEndMarker ? 'end-marker-row' : '',
+        row.isEndMarker ? 'end-marker-row' : 'step-row',
         rowSelected ? 'row-active' : '',
+        isPrimary ? 'row-primary' : rowSelected ? 'row-secondary' : '',
         statusClass(row.status),
         row.isBlock ? 'block-row' : '',
         isDragging || draggable.isDragging ? 'dragging' : '',
+        `section-${row.section}`,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <td className="col-num">{row.isEndMarker ? '' : row.stepNumber}</td>
+      <td className="col-bp">
+        {!row.isEndMarker && (
+          <button
+            type="button"
+            className={`bp-btn${row.hasBreakpoint ? ' active' : ''}`}
+            title="断点"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleBreakpoint(row.id);
+            }}
+          >
+            {row.hasBreakpoint ? '●' : '○'}
+          </button>
+        )}
+      </td>
+      <td className={['col-num', rowSelected ? 'num-selected' : ''].filter(Boolean).join(' ')}>
+        {row.isEndMarker ? '' : row.stepNumber}
+      </td>
       <td className="col-icon">
         {!row.isEndMarker && (
           <span
@@ -135,6 +260,10 @@ function SequenceRow({
             {...draggable.listeners}
             {...draggable.attributes}
             title="拖拽排序"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(row.id, 'name', row.section, e.ctrlKey || e.metaKey, e.shiftKey);
+            }}
           >
             ⠿
           </span>
@@ -157,22 +286,15 @@ function SequenceRow({
         )}
       </td>
       <td
-        className={cellClass(row, 'name', selectedId, selectedField)}
+        className={cellClass(row, 'name', selectedIds, selectedField, isPrimary)}
         style={{ paddingLeft: `${indentPx(row.indentLevel)}px` }}
-        onClick={() => !row.isEndMarker && onSelect(row.id, 'name')}
       >
         {row.name}
       </td>
-      <td
-        className={cellClass(row, 'settings', selectedId, selectedField)}
-        onClick={() => !row.isEndMarker && onSelect(row.id, 'settings')}
-      >
+      <td className={cellClass(row, 'settings', selectedIds, selectedField, isPrimary)}>
         {row.settings || '—'}
       </td>
-      <td
-        className={cellClass(row, 'description', selectedId, selectedField)}
-        onClick={() => !row.isEndMarker && onSelect(row.id, 'description')}
-      >
+      <td className={cellClass(row, 'description', selectedIds, selectedField, isPrimary)}>
         {row.descriptionText || '—'}
       </td>
     </tr>
@@ -181,17 +303,20 @@ function SequenceRow({
 
 export function SequenceStepTable({
   rows,
-  selectedId,
+  selectedIds,
   selectedField,
   onSelect,
   onToggleExpand,
+  onToggleSectionCollapse,
   onReorder,
+  onToggleBreakpoint,
 }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dropIndicator, setDropIndicator] = useState<DropIndicator>(null);
   const dropIndicatorRef = useRef<DropIndicator>(null);
+  const primarySelectedId = selectedIds[0] ?? null;
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const activeRow = rows.find((r) => r.id === activeId) ?? null;
 
@@ -199,20 +324,29 @@ export function SequenceStepTable({
     setActiveId(String(event.active.id));
   }, []);
 
-  const handleDragOver = useCallback((event: DragOverEvent) => {
-    const { over } = event;
-    if (!over || over.id === event.active.id) {
-      setDropIndicator(null);
-      dropIndicatorRef.current = null;
-      return;
-    }
-    const indicator = {
-      rowId: String(over.id),
-      position: computeDropPosition(event),
-    };
-    dropIndicatorRef.current = indicator;
-    setDropIndicator(indicator);
-  }, []);
+  const handleDragOver = useCallback(
+    (event: DragOverEvent) => {
+      const { over } = event;
+      if (!over || over.id === event.active.id) {
+        setDropIndicator(null);
+        dropIndicatorRef.current = null;
+        return;
+      }
+      const overRow = rows.find((r) => r.id === String(over.id));
+      if (!overRow) {
+        return;
+      }
+      const position = computeDropPosition(event);
+      const indicator = {
+        rowId: String(over.id),
+        position,
+        label: dropLabel(position, overRow),
+      };
+      dropIndicatorRef.current = indicator;
+      setDropIndicator(indicator);
+    },
+    [rows]
+  );
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -237,7 +371,7 @@ export function SequenceStepTable({
   }, []);
 
   return (
-    <div className="table-wrap">
+    <div className={`table-wrap${activeId ? ' is-dragging' : ''}`}>
       <DndContext
         sensors={sensors}
         onDragStart={handleDragStart}
@@ -248,6 +382,7 @@ export function SequenceStepTable({
         <table className="step-table">
           <thead>
             <tr>
+              <th className="col-bp">BP</th>
               <th className="col-num">#</th>
               <th className="col-icon"> </th>
               <th className="col-name">Name</th>
@@ -256,24 +391,39 @@ export function SequenceStepTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <Fragment key={row.rowKey}>
-                {dropIndicator?.rowId === row.id && dropIndicator.position === 'before' && <DropLine />}
-                <SequenceRow
+            {rows.map((row) =>
+              row.isSectionHeader ? (
+                <SectionHeaderRow
+                  key={row.rowKey}
                   row={row}
-                  selectedId={selectedId}
-                  selectedField={selectedField}
-                  onSelect={onSelect}
-                  onToggleExpand={onToggleExpand}
-                  isDragging={activeId === row.id}
+                  dropIndicator={dropIndicator}
+                  onToggleSectionCollapse={onToggleSectionCollapse}
                 />
-                {dropIndicator?.rowId === row.id && dropIndicator.position === 'after' && <DropLine />}
-              </Fragment>
-            ))}
+              ) : (
+                <Fragment key={row.rowKey}>
+                  {dropIndicator?.rowId === row.id && dropIndicator.position === 'before' && (
+                    <DropSlot label={dropIndicator.label} />
+                  )}
+                  <SequenceRow
+                    row={row}
+                    selectedIds={selectedIds}
+                    selectedField={selectedField}
+                    primarySelectedId={primarySelectedId}
+                    onSelect={onSelect}
+                    onToggleExpand={onToggleExpand}
+                    isDragging={activeId === row.id}
+                    onToggleBreakpoint={onToggleBreakpoint}
+                  />
+                  {dropIndicator?.rowId === row.id && dropIndicator.position === 'after' && (
+                    <DropSlot label={dropIndicator.label} />
+                  )}
+                </Fragment>
+              )
+            )}
           </tbody>
         </table>
         <DragOverlay dropAnimation={null}>
-          {activeRow && !activeRow.isEndMarker ? (
+          {activeRow && !activeRow.isEndMarker && !activeRow.isSectionHeader ? (
             <table className="step-table drag-overlay-table">
               <tbody>
                 <tr className="drag-overlay-row">

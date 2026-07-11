@@ -1,14 +1,16 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import type { ResourceTreeItem } from '../panels/ResourcesTreeProvider';
-import type { ResourceAliasConfig, ResourceFileType } from './types';
+import { getResourceTypesCatalog } from '../config/configLoader';
+import type { ResourceCategory, ResourceEntry, ResourceFileType, ResourceAliasConfig } from './types';
 import {
-  addAlias,
+  addEntry,
+  defaultPropertiesForType,
   ensureResourcesManifest,
   loadManifestFile,
-  removeAlias,
+  removeEntry,
+  suggestEntryName,
 } from './resourceManager';
-import { setResourceSelection, type ResourceSelection } from './selection';
+import { setResourceSelection, manifestUriFromRef, type ResourceItemRef, type ResourceSelection } from './selection';
 
 export type ResourceProtocol = 'CAN' | 'LIN' | 'UDS' | 'XCP' | 'SOMEIP' | 'DDS';
 
@@ -30,13 +32,6 @@ export const PROTOCOL_EXTENSIONS: Record<ResourceProtocol, string[]> = {
   DDS: ['xml', 'idl', 'json'],
 };
 
-const DEFAULT_CHANNEL: Partial<Record<ResourceProtocol, string>> = {
-  CAN: '${CAN.Ch0}',
-  LIN: '${LIN.Ch0}',
-  UDS: '${UDS.Ecu0}',
-  XCP: '${XCP.Ecu0}',
-};
-
 export function emptyIndexForType(type: ResourceFileType): object {
   switch (type) {
     case 'dbc':
@@ -56,37 +51,6 @@ export function emptyIndexForType(type: ResourceFileType): object {
   }
 }
 
-function defaultAliasName(protocol: ResourceProtocol, existing: string[]): string {
-  let i = 1;
-  let candidate = `${protocol}.Resource${i}`;
-  while (existing.includes(candidate)) {
-    i++;
-    candidate = `${protocol}.Resource${i}`;
-  }
-  return candidate;
-}
-
-function buildDefaultConfig(protocol: ResourceProtocol): ResourceAliasConfig {
-  const type = PROTOCOL_TO_FILE[protocol];
-  const config: ResourceAliasConfig = {
-    type,
-    file: '',
-    index: '',
-    description: `${protocol} resource`,
-  };
-  const channel = DEFAULT_CHANNEL[protocol];
-  if (channel) {
-    config.channel = channel;
-  }
-  if (protocol === 'UDS') {
-    config.variant = 'ECU';
-  }
-  if (protocol === 'CAN') {
-    config.node = 'ECU';
-  }
-  return config;
-}
-
 export async function commandAddResource(): Promise<ResourceSelection | null> {
   const folder = vscode.workspace.workspaceFolders?.[0];
   if (!folder) {
@@ -94,32 +58,47 @@ export async function commandAddResource(): Promise<ResourceSelection | null> {
     return null;
   }
 
-  const protocol = await vscode.window.showQuickPick(
-    (['CAN', 'LIN', 'UDS', 'XCP', 'SOMEIP', 'DDS'] as ResourceProtocol[]).map((p) => ({
-      label: p,
-      description: protocolDescription(p),
-      protocol: p,
+  const catalog = getResourceTypesCatalog();
+  const categoryPick = await vscode.window.showQuickPick(
+    catalog.categories.map((c) => ({
+      label: c.label,
+      description: c.description,
+      category: c.id as ResourceCategory,
     })),
+    { placeHolder: '选择资源类别' }
+  );
+  if (!categoryPick) {
+    return null;
+  }
+
+  const typePick = await vscode.window.showQuickPick(
+    catalog.types
+      .filter((t) => t.category === categoryPick.category)
+      .map((t) => ({
+        label: t.label,
+        description: t.description,
+        typeId: t.id,
+      })),
     { placeHolder: '选择资源类型' }
   );
-  if (!protocol) {
+  if (!typePick) {
     return null;
   }
 
   const manifestUri = await ensureResourcesManifest(folder.uri);
   const manifest = await loadManifestFile(manifestUri);
-  const existingAliases = Object.keys(manifest.aliases);
+  const existing = Object.keys(manifest.entries);
 
-  const aliasName =
+  const entryName =
     (await vscode.window.showInputBox({
-      prompt: '资源名称（别名）',
-      value: defaultAliasName(protocol.protocol, existingAliases),
+      prompt: '资源名称（逻辑别名）',
+      value: suggestEntryName(typePick.typeId, existing),
       validateInput: (v) => {
         const t = v.trim();
         if (!t) {
           return '名称不能为空';
         }
-        if (existingAliases.includes(t)) {
+        if (existing.includes(t)) {
           return '名称已存在';
         }
         if (!/^[\w.]+$/.test(t)) {
@@ -128,71 +107,72 @@ export async function commandAddResource(): Promise<ResourceSelection | null> {
         return undefined;
       },
     }))?.trim();
-  if (!aliasName) {
+  if (!entryName) {
     return null;
   }
 
-  const config = buildDefaultConfig(protocol.protocol);
-  await addAlias(manifestUri, aliasName, config);
+  const typeDef = catalog.types.find((t) => t.id === typePick.typeId)!;
+  const entry: ResourceEntry = {
+    type: typePick.typeId,
+    category: categoryPick.category,
+    alias: entryName,
+    description: typeDef.description,
+    properties: defaultPropertiesForType(typePick.typeId),
+    binding: {},
+  };
 
-  const sel = { aliasName, config, manifestUri };
+  if (typeDef.defaultChannelVariable) {
+    entry.properties = {
+      ...entry.properties,
+      channel: typeDef.defaultChannelVariable,
+    };
+  }
+
+  await addEntry(manifestUri, entryName, entry);
+
+  const sel = { entryName, entry, manifestUri };
   setResourceSelection(sel);
-  void vscode.window.showInformationMessage(`已添加资源「${aliasName}」，请在 Resource Properties 中绑定文件`);
+  void vscode.window.showInformationMessage(
+    typeDef.fileExtensions?.length
+      ? `已添加资源「${entryName}」，请在 Resource Properties 中绑定文件`
+      : `已添加资源「${entryName}」，请在 Resource Properties 中配置参数`
+  );
   return sel;
 }
 
-export async function commandDeleteResource(item?: ResourceTreeItem): Promise<void> {
-  const aliasName = item?.aliasName;
-  const manifestUri = item?.manifestUri;
-  if (!aliasName || !manifestUri) {
+export async function commandDeleteResource(item?: ResourceItemRef): Promise<void> {
+  const entryName = item?.entryName;
+  const manifestUri = item ? manifestUriFromRef(item) : undefined;
+  if (!entryName || !manifestUri) {
     void vscode.window.showWarningMessage('请选择要删除的资源');
     return;
   }
-  const ok = await vscode.window.showWarningMessage(`删除资源「${aliasName}」？`, { modal: true }, '删除');
+  const ok = await vscode.window.showWarningMessage(`删除资源「${entryName}」？`, { modal: true }, '删除');
   if (ok !== '删除') {
     return;
   }
-  await removeAlias(manifestUri, aliasName);
+  await removeEntry(manifestUri, entryName);
   setResourceSelection(null);
-  void vscode.window.showInformationMessage(`已删除资源: ${aliasName}`);
+  void vscode.window.showInformationMessage(`已删除资源: ${entryName}`);
 }
 
-export function selectResourceItem(item: ResourceTreeItem): void {
-  if (!item.aliasName || !item.manifestUri || !item.aliasConfig) {
+export function selectResourceItem(item: ResourceItemRef): void {
+  if (!item.entryName || !item.manifestUri || !item.entry) {
     return;
   }
   setResourceSelection({
-    aliasName: item.aliasName,
-    config: item.aliasConfig,
-    manifestUri: item.manifestUri,
+    entryName: item.entryName,
+    entry: item.entry,
+    manifestUri: manifestUriFromRef(item),
   });
-}
-
-function protocolDescription(protocol: ResourceProtocol): string {
-  switch (protocol) {
-    case 'CAN':
-      return 'DBC 数据库';
-    case 'LIN':
-      return 'LDF 数据库';
-    case 'UDS':
-      return 'ODX 诊断数据库';
-    case 'XCP':
-      return 'A2L 标定数据库';
-    case 'SOMEIP':
-      return 'SOME/IP 服务描述';
-    case 'DDS':
-      return 'DDS 主题/类型定义';
-    default:
-      return '';
-  }
 }
 
 export async function bindResourceFile(
   manifestUri: vscode.Uri,
-  aliasName: string,
-  config: ResourceAliasConfig,
+  entryName: string,
+  entry: ResourceEntry,
   sourceFile: vscode.Uri
-): Promise<ResourceAliasConfig> {
+): Promise<ResourceEntry> {
   const resourcesDir = path.dirname(manifestUri.fsPath);
   const fileName = path.basename(sourceFile.fsPath);
   const dest = vscode.Uri.file(path.join(resourcesDir, fileName));
@@ -207,23 +187,33 @@ export async function bindResourceFile(
   try {
     await vscode.workspace.fs.stat(indexUri);
   } catch {
-    const indexText = JSON.stringify(emptyIndexForType(config.type), null, 2) + '\n';
+    const indexText = JSON.stringify(emptyIndexForType(entry.type as ResourceFileType), null, 2) + '\n';
     await vscode.workspace.fs.writeFile(indexUri, Buffer.from(indexText, 'utf8'));
   }
 
   return {
-    ...config,
+    ...entry,
     file: fileName,
     index: indexName,
   };
 }
 
-export function protocolForFileType(type: ResourceFileType): ResourceProtocol | undefined {
-  const entry = Object.entries(PROTOCOL_TO_FILE).find(([, t]) => t === type);
-  return entry?.[0] as ResourceProtocol | undefined;
+export function extensionsForEntry(entry: ResourceEntry): string[] {
+  const def = getResourceTypesCatalog().types.find((t) => t.id === entry.type);
+  if (def?.fileExtensions?.length) {
+    return def.fileExtensions.map((e) => e.replace(/^\./, ''));
+  }
+  return ['*'];
 }
 
 export function extensionsForConfig(config: ResourceAliasConfig): string[] {
-  const protocol = protocolForFileType(config.type);
+  const protocol = Object.entries(PROTOCOL_TO_FILE).find(([, t]) => t === config.type)?.[0] as
+    | ResourceProtocol
+    | undefined;
   return protocol ? PROTOCOL_EXTENSIONS[protocol] : ['*'];
+}
+
+export function protocolForFileType(type: ResourceFileType): ResourceProtocol | undefined {
+  const entry = Object.entries(PROTOCOL_TO_FILE).find(([, t]) => t === type);
+  return entry?.[0] as ResourceProtocol | undefined;
 }

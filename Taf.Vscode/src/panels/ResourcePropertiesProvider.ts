@@ -1,18 +1,24 @@
 import * as vscode from 'vscode';
+import { getResourceTypeDef } from '../config/configLoader';
+import type { ResourceParameterDef } from '../config/types';
+import { updateEntry } from '../resources/resourceManager';
+import {
+  bindResourceFile,
+  extensionsForEntry,
+} from '../resources/resourceCommands';
+import { typeLabel } from '../resources/resourceLoader';
 import {
   getResourceSelection,
   onResourceSelectionChanged,
   setResourceSelection,
 } from '../resources/selection';
-import { updateAlias } from '../resources/resourceManager';
-import {
-  bindResourceFile,
-  extensionsForConfig,
-} from '../resources/resourceCommands';
-import { typeLabel } from '../resources/resourceLoader';
-import type { ResourceAliasConfig } from '../resources/types';
+import type { ResourceEntry } from '../resources/types';
+import { isDatabaseResource } from '../resources/types';
 
-/** Bottom panel: resource file binding and metadata. */
+const CONTEXT_DIRTY = 'taf.resourcePropertiesDirty';
+const CONTEXT_HAS_SELECTION = 'taf.resourcePropertiesHasSelection';
+
+/** Bottom panel: unified resource configuration (protocol DB + measurement I/O + binding). */
 export class ResourcePropertiesProvider implements vscode.WebviewViewProvider {
   public static readonly viewType = 'taf.resourceProperties';
 
@@ -29,6 +35,8 @@ export class ResourcePropertiesProvider implements vscode.WebviewViewProvider {
 
     webviewView.onDidDispose(() => {
       this.view = undefined;
+      setHasSelection(false);
+      setDirty(false);
     });
 
     const sub = onResourceSelectionChanged(() => this.render());
@@ -36,40 +44,39 @@ export class ResourcePropertiesProvider implements vscode.WebviewViewProvider {
 
     webviewView.webview.onDidReceiveMessage(async (msg) => {
       const sel = getResourceSelection();
+      if (msg.type === 'dirtyChanged') {
+        setDirty(Boolean(msg.dirty) && Boolean(sel));
+        return;
+      }
       if (!sel) {
         return;
       }
       try {
         if (msg.type === 'browseResourceFile') {
-          const exts = extensionsForConfig(sel.config);
+          const exts = extensionsForEntry(sel.entry);
           const picked = await vscode.window.showOpenDialog({
             canSelectFiles: true,
             canSelectFolders: false,
             canSelectMany: false,
             defaultUri: vscode.Uri.joinPath(sel.manifestUri, '..'),
             filters: exts[0] === '*' ? undefined : { 'Resource Files': exts },
-            title: `选择 ${sel.aliasName} 的资源文件`,
+            title: `选择 ${sel.entryName} 的资源文件`,
           });
           if (!picked?.[0]) {
             return;
           }
-          const bound = await bindResourceFile(sel.manifestUri, sel.aliasName, sel.config, picked[0]);
-          await updateAlias(sel.manifestUri, sel.aliasName, bound);
-          setResourceSelection({ ...sel, config: bound });
+          const bound = await bindResourceFile(sel.manifestUri, sel.entryName, sel.entry, picked[0]);
+          await updateEntry(sel.manifestUri, sel.entryName, bound);
+          setResourceSelection({ ...sel, entry: bound });
           await vscode.commands.executeCommand('taf.refreshResources');
           this.render();
           void vscode.window.showInformationMessage(`已绑定文件: ${bound.file}`);
         } else if (msg.type === 'saveResource') {
-          const config = msg.config as ResourceAliasConfig;
-          await updateAlias(sel.manifestUri, sel.aliasName, config);
-          setResourceSelection({ ...sel, config });
-          await vscode.commands.executeCommand('taf.refreshResources');
-          this.render();
-          void vscode.window.showInformationMessage(`已保存: ${sel.aliasName}`);
+          await this.persistEntry(sel.entryName, sel.manifestUri, msg.entry as ResourceEntry);
         } else if (msg.type === 'clearResourceFile') {
-          const config: ResourceAliasConfig = { ...sel.config, file: '', index: '' };
-          await updateAlias(sel.manifestUri, sel.aliasName, config);
-          setResourceSelection({ ...sel, config });
+          const entry: ResourceEntry = { ...sel.entry, file: '', index: '' };
+          await updateEntry(sel.manifestUri, sel.entryName, entry);
+          setResourceSelection({ ...sel, entry });
           await vscode.commands.executeCommand('taf.refreshResources');
           this.render();
         }
@@ -79,13 +86,37 @@ export class ResourcePropertiesProvider implements vscode.WebviewViewProvider {
     });
   }
 
+  /** Triggered from view title Save — asks webview to submit current form. */
+  requestSave(): void {
+    this.view?.webview.postMessage({ type: 'saveRequest' });
+  }
+
+  private async persistEntry(
+    entryName: string,
+    manifestUri: vscode.Uri,
+    entry: ResourceEntry
+  ): Promise<void> {
+    await updateEntry(manifestUri, entryName, entry);
+    setResourceSelection({ entryName, entry, manifestUri });
+    await vscode.commands.executeCommand('taf.refreshResources');
+    this.render();
+    void vscode.window.showInformationMessage(`已保存: ${entryName}`);
+  }
+
   private render(): void {
     if (!this.view) {
       return;
     }
     const nonce = getNonce();
     const sel = getResourceSelection();
-    const body = sel ? renderForm(sel) : `<p class="hint">在 Resources 面板中选择资源，或点击 + 添加新资源后在此绑定文件</p>`;
+    setHasSelection(Boolean(sel));
+    setDirty(false);
+
+    const body = sel
+      ? renderForm(sel.entryName, sel.entry, sel.manifestUri.toString())
+      : `<p class="hint">在 Resources 面板中选择资源，或点击 + 添加后在此配置</p>`;
+
+    const baseline = sel ? JSON.stringify(buildFormSnapshot(sel.entryName, sel.entry)) : '';
 
     this.view.webview.html = `<!DOCTYPE html>
 <html><head>
@@ -95,70 +126,211 @@ export class ResourcePropertiesProvider implements vscode.WebviewViewProvider {
   h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
   h4 { margin: 14px 0 6px; font-size: 11px; text-transform: uppercase; opacity: 0.85; }
   label { display: block; margin: 8px 0 3px; font-weight: 600; font-size: 11px; opacity: 0.85; }
-  input, textarea { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); padding: 4px 6px; font-family: inherit; font-size: 13px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border); padding: 4px 6px; font-family: inherit; font-size: 13px; }
   input:read-only { opacity: 0.75; }
   .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-  button { padding: 6px 12px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; cursor: pointer; }
-  button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+  button { padding: 4px 10px; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: none; cursor: pointer; font-size: 12px; }
   .hint { opacity: 0.75; font-size: 12px; }
   .file-status { padding: 8px; background: var(--vscode-editor-inactiveSelectionBackground); border-radius: 3px; margin: 8px 0; font-size: 12px; }
   .unbound { color: var(--vscode-editorWarning-foreground, #cca700); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .section { border-top: 1px solid var(--vscode-editorWidget-border); padding-top: 8px; margin-top: 8px; }
 </style>
 </head><body>
 ${body}
+<input type="hidden" id="baselineJson" value="${escapeAttr(baseline)}" />
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
+  const baseline = document.getElementById('baselineJson')?.value ?? '';
+
+  function collectEntry() {
+    const entry = JSON.parse(document.getElementById('entryJson')?.value || '{}');
+    entry.description = document.getElementById('description')?.value.trim() ?? '';
+    const props = {};
+    document.querySelectorAll('[data-prop]').forEach(el => {
+      const key = el.getAttribute('data-prop');
+      if (el.type === 'checkbox') {
+        props[key] = el.checked;
+      } else {
+        props[key] = el.value.trim();
+      }
+    });
+    entry.properties = props;
+    entry.binding = {
+      physicalDevice: document.getElementById('physicalDevice')?.value.trim() ?? '',
+      physicalChannel: document.getElementById('physicalChannel')?.value.trim() ?? '',
+      driver: document.getElementById('driver')?.value.trim() ?? '',
+      notes: document.getElementById('notes')?.value.trim() ?? '',
+    };
+    return entry;
+  }
+
+  function updateDirty() {
+    if (!baseline) return;
+    const dirty = JSON.stringify(collectEntry()) !== baseline;
+    vscode.postMessage({ type: 'dirtyChanged', dirty });
+  }
+
+  function submitSave() {
+    if (!document.getElementById('entryJson')) return;
+    vscode.postMessage({ type: 'saveResource', entry: collectEntry() });
+  }
+
   document.getElementById('browse')?.addEventListener('click', () => vscode.postMessage({ type: 'browseResourceFile' }));
   document.getElementById('clearFile')?.addEventListener('click', () => vscode.postMessage({ type: 'clearResourceFile' }));
-  document.getElementById('save')?.addEventListener('click', () => {
-    const config = JSON.parse(document.getElementById('configJson').value);
-    config.description = document.getElementById('description').value;
-    config.channel = document.getElementById('channel').value.trim();
-    config.node = document.getElementById('node').value.trim() || undefined;
-    config.variant = document.getElementById('variant').value.trim() || undefined;
-    vscode.postMessage({ type: 'saveResource', config });
+
+  document.querySelectorAll('input:not([readonly]), textarea, select').forEach(el => {
+    el.addEventListener('input', updateDirty);
+    el.addEventListener('change', updateDirty);
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.data?.type === 'saveRequest') {
+      submitSave();
+    }
   });
 </script>
 </body></html>`;
   }
 }
 
-function renderForm(sel: { aliasName: string; config: ResourceAliasConfig; manifestUri: vscode.Uri }): string {
-  const c = sel.config;
-  const bound = Boolean(c.file?.trim());
-  const fileStatus = bound
-    ? `<div class="file-status">已绑定: <strong>${escapeHtml(c.file!)}</strong><br/>索引: ${escapeHtml(c.index ?? '—')}</div>`
-    : `<div class="file-status unbound">未绑定资源文件 — 点击下方「选择文件」</div>`;
+function setDirty(dirty: boolean): void {
+  void vscode.commands.executeCommand('setContext', CONTEXT_DIRTY, dirty);
+}
 
-  const configJson = JSON.stringify({
-    type: c.type,
-    file: c.file ?? '',
-    index: c.index ?? '',
+function setHasSelection(has: boolean): void {
+  void vscode.commands.executeCommand('setContext', CONTEXT_HAS_SELECTION, has);
+}
+
+/** Editable fields only — used for dirty comparison. */
+function buildFormSnapshot(entryName: string, entry: ResourceEntry): ResourceEntry {
+  const typeDef = getResourceTypeDef(entry.type);
+  const props: Record<string, string | number | boolean> = {};
+  for (const p of typeDef?.parameters ?? []) {
+    if (p.group === 'binding' || p.key === 'description') {
+      continue;
+    }
+    const val = entry.properties?.[p.key];
+    props[p.key] = val === undefined || val === null ? (p.default ?? '') : val;
+  }
+  return {
+    type: entry.type,
+    category: entry.category,
+    alias: entry.alias ?? entryName,
+    description: entry.description ?? '',
+    properties: props,
+    binding: {
+      physicalDevice: entry.binding?.physicalDevice ?? '',
+      physicalChannel: entry.binding?.physicalChannel ?? '',
+      driver: entry.binding?.driver ?? '',
+      notes: entry.binding?.notes ?? '',
+    },
+  };
+}
+
+function renderForm(entryName: string, entry: ResourceEntry, manifestUri: string): string {
+  const typeDef = getResourceTypeDef(entry.type);
+  const bound = Boolean(entry.file?.trim());
+  const showFile = isDatabaseResource(entry) || Boolean(typeDef?.fileExtensions?.length);
+
+  const fileSection = showFile
+    ? `<h4>文件绑定</h4>
+  ${bound
+    ? `<div class="file-status">已绑定: <strong>${escapeHtml(entry.file!)}</strong><br/>索引: ${escapeHtml(entry.index ?? '—')}</div>`
+    : `<div class="file-status unbound">未绑定资源文件 — 点击下方「选择文件」</div>`}
+  <div class="row">
+    <button type="button" id="browse">选择文件…</button>
+    ${bound ? '<button type="button" id="clearFile">解除绑定</button>' : ''}
+  </div>`
+    : '';
+
+  const paramFields = renderParameterFields(entry, typeDef?.parameters ?? []);
+  const bindingSection = renderBindingSection(entry);
+
+  const entryJson = JSON.stringify({
+    type: entry.type,
+    category: entry.category,
+    alias: entry.alias ?? entryName,
+    file: entry.file ?? '',
+    index: entry.index ?? '',
+    id: entry.id,
   });
 
   return `<div>
-  <h3>${escapeHtml(sel.aliasName)}</h3>
-  <p class="hint">${escapeHtml(typeLabel(c.type))} 资源</p>
-  <input type="hidden" id="configJson" value="${escapeAttr(configJson)}" />
+  <h3>${escapeHtml(entryName)}</h3>
+  <p class="hint">${escapeHtml(typeLabel(entry.type))} · ${escapeHtml(categoryLabel(entry.category))}</p>
+  <input type="hidden" id="entryJson" value="${escapeAttr(entryJson)}" />
+  <input type="hidden" id="manifestUri" value="${escapeAttr(manifestUri)}" />
 
-  <label>名称<input readonly value="${escapeAttr(sel.aliasName)}" /></label>
-  <label>类型<input readonly value="${escapeAttr(typeLabel(c.type))}" /></label>
-  <label>描述<input id="description" value="${escapeAttr(c.description ?? '')}" /></label>
+  <label>名称<input readonly value="${escapeAttr(entryName)}" /></label>
+  <label>类型<input readonly value="${escapeAttr(typeLabel(entry.type))}" /></label>
+  <label>描述<input id="description" value="${escapeAttr(entry.description ?? '')}" /></label>
 
-  <h4>文件绑定</h4>
-  ${fileStatus}
-  <div class="row">
-    <button type="button" id="browse">选择文件…</button>
-    ${bound ? '<button type="button" class="secondary" id="clearFile">解除绑定</button>' : ''}
-  </div>
+  ${fileSection}
 
-  <h4>通道 / 参数</h4>
-  <label>Channel<input id="channel" value="${escapeAttr(c.channel ?? '')}" placeholder="\${CAN.Ch0}" /></label>
-  <label>Node<input id="node" value="${escapeAttr(c.node ?? '')}" placeholder="ECU 节点名" /></label>
-  <label>Variant<input id="variant" value="${escapeAttr(c.variant ?? '')}" placeholder="诊断变体" /></label>
-
-  <button type="button" id="save">保存</button>
+  ${paramFields ? `<div class="section"><h4>参数</h4>${paramFields}</div>` : ''}
+  ${bindingSection}
 </div>`;
+}
+
+function renderParameterFields(
+  entry: ResourceEntry,
+  parameters: ResourceParameterDef[]
+): string {
+  const props = entry.properties ?? {};
+  const filtered = parameters.filter((p) => p.group !== 'binding' && p.key !== 'description');
+  if (!filtered.length) {
+    return '';
+  }
+
+  return filtered
+    .map((p) => {
+      const val = props[p.key];
+      const strVal = val === undefined || val === null ? String(p.default ?? '') : String(val);
+      if (p.type === 'boolean') {
+        const checked = val === true || val === 'true';
+        return `<label><input type="checkbox" data-prop="${escapeAttr(p.key)}" ${checked ? 'checked' : ''} /> ${escapeHtml(p.label)}</label>`;
+      }
+      if (p.type === 'enum' && p.enum?.length) {
+        const options = p.enum
+          .map((opt) => {
+            const sel = strVal === opt ? ' selected' : '';
+            return `<option value="${escapeAttr(opt)}"${sel}>${escapeHtml(opt)}</option>`;
+          })
+          .join('');
+        return `<label>${escapeHtml(p.label)}<select data-prop="${escapeAttr(p.key)}">${options}</select></label>`;
+      }
+      return `<label>${escapeHtml(p.label)}<input data-prop="${escapeAttr(p.key)}" value="${escapeAttr(strVal)}" placeholder="${escapeAttr(p.description ?? '')}" /></label>`;
+    })
+    .join('');
+}
+
+function renderBindingSection(entry: ResourceEntry): string {
+  const b = entry.binding ?? {};
+  const typeDef = getResourceTypeDef(entry.type);
+  const hasBindingParams = typeDef?.parameters.some((p) => p.group === 'binding');
+  if (entry.category !== 'measurement' && !hasBindingParams) {
+    return '';
+  }
+  return `<div class="section">
+  <h4>物理设备绑定</h4>
+  <div class="grid">
+    <label>物理设备<input id="physicalDevice" placeholder="如 Vector VN1630 #1" value="${escapeAttr(b.physicalDevice ?? '')}" /></label>
+    <label>物理通道<input id="physicalChannel" placeholder="如 CAN1 / LIN2" value="${escapeAttr(b.physicalChannel ?? '')}" /></label>
+  </div>
+  <label>驱动 / 厂商<input id="driver" placeholder="Vector, NI, Peak…" value="${escapeAttr(b.driver ?? '')}" /></label>
+  <label>备注<textarea id="notes" rows="2">${escapeHtml(b.notes ?? '')}</textarea></label>
+</div>`;
+}
+
+function categoryLabel(category: string): string {
+  const map: Record<string, string> = {
+    network: '网络协议',
+    diagnostic: '诊断协议',
+    measurement: '测试测量',
+    third_party: '三方软件',
+  };
+  return map[category] ?? category;
 }
 
 function getNonce(): string {

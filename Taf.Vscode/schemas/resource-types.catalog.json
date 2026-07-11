@@ -1,0 +1,354 @@
+{
+  "$schema": "./resource-types.catalog.schema.json",
+  "schemaVersion": "1.0",
+  "description": "TAF 平台支持的资源类型目录。扩展内置此文件，用于 UI 渲染添加资源向导、属性面板字段校验及关键字映射。",
+  "categories": [
+    {
+      "id": "network",
+      "label": "网络协议",
+      "description": "车载/工业网络协议资源，通常绑定数据库文件（DBC/LDF/ARXML 等）并在树中浏览报文/信号/服务。"
+    },
+    {
+      "id": "diagnostic",
+      "label": "诊断协议",
+      "description": "UDS/DoIP/KWP 等诊断协议资源，绑定 ODX/PDX 等数据库，浏览服务/DID/DTC/例程。"
+    },
+    {
+      "id": "measurement",
+      "label": "测试测量",
+      "description": "硬件 I/O 与总线通道等测试测量资源，定义逻辑别名及与物理仪器的绑定关系。"
+    },
+    {
+      "id": "third_party",
+      "label": "三方软件",
+      "description": "LABCAR、CANoe、MATLAB 等第三方仿真/测试软件的连接与实验配置。"
+    }
+  ],
+  "types": [
+    {
+      "id": "dbc",
+      "category": "network",
+      "label": "CAN (DBC)",
+      "description": "CAN 总线数据库，浏览报文与信号。",
+      "fileExtensions": [".dbc"],
+      "indexFilePattern": "{file}.index.json",
+      "defaultChannelVariable": "${CAN.Ch0}",
+      "elementTree": ["messages", "signals"],
+      "parameters": [
+        { "key": "file", "label": "数据库文件", "type": "file", "required": false, "group": "database", "description": "相对 resources/ 目录的 DBC 文件路径" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json", "description": "解析后的索引 JSON，可由 Taf.Server 自动生成" },
+        { "key": "node", "label": "ECU 节点", "type": "string", "required": false, "group": "protocol", "description": "DBC 中本 ECU 节点名称" },
+        { "key": "channel", "label": "默认通道", "type": "variable", "required": false, "group": "binding", "default": "${CAN.Ch0}", "description": "引用 measurement/can_channel 资源的逻辑别名" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "keywordMapping": {
+        "message": {
+          "library": "CAN",
+          "keyword": "Send Message",
+          "argTemplate": ["${channel}", "${alias}.${message}", ""]
+        },
+        "signal": { "library": "CAN", "keyword": "Assert Signal", "argTemplate": ["${channel}", "${alias}.${message}", "${alias}.${message}.${signal}", "> 0"] }
+      }
+    },
+    {
+      "id": "ldf",
+      "category": "network",
+      "label": "LIN (LDF)",
+      "description": "LIN 总线数据库，浏览帧与信号。",
+      "fileExtensions": [".ldf"],
+      "indexFilePattern": "{file}.index.json",
+      "defaultChannelVariable": "${LIN.Ch0}",
+      "elementTree": ["frames", "signals"],
+      "parameters": [
+        { "key": "file", "label": "数据库文件", "type": "file", "required": false, "group": "database" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json" },
+        { "key": "channel", "label": "默认通道", "type": "variable", "required": false, "group": "binding", "default": "${LIN.Ch0}" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "keywordMapping": {
+        "signal": { "library": "LIN", "keyword": "Assert Signal", "argTemplate": ["${channel}", "${alias}.${frame}", "${alias}.${frame}.${signal}", "> 0"] }
+      }
+    },
+    {
+      "id": "someip",
+      "category": "network",
+      "label": "SOME/IP",
+      "description": "车载以太网 SOME/IP 服务描述。",
+      "fileExtensions": [".arxml", ".json", ".xml"],
+      "indexFilePattern": "{file}.index.json",
+      "elementTree": ["services", "methods", "events"],
+      "parameters": [
+        { "key": "file", "label": "服务描述文件", "type": "file", "required": false, "group": "database" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json" },
+        { "key": "networkInterface", "label": "网卡", "type": "string", "required": false, "group": "protocol", "default": "eth0" },
+        { "key": "vlanId", "label": "VLAN ID", "type": "number", "required": false, "group": "protocol" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "dds",
+      "category": "network",
+      "label": "DDS",
+      "description": "Data Distribution Service 主题与 QoS 配置。",
+      "fileExtensions": [".xml", ".idl", ".json"],
+      "indexFilePattern": "{file}.index.json",
+      "elementTree": ["domains", "topics", "readers", "writers"],
+      "parameters": [
+        { "key": "file", "label": "配置文件", "type": "file", "required": false, "group": "database" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json" },
+        { "key": "domainId", "label": "Domain ID", "type": "number", "required": false, "group": "protocol", "default": 0 },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "odx",
+      "category": "diagnostic",
+      "label": "UDS (ODX)",
+      "description": "基于 ODX 的 UDS 诊断数据库。",
+      "fileExtensions": [".odx", ".xml", ".pdx"],
+      "indexFilePattern": "{file}.index.json",
+      "defaultChannelVariable": "${UDS.Ecu0}",
+      "elementTree": ["services", "dids", "dtcs", "routines"],
+      "parameters": [
+        { "key": "file", "label": "ODX/PDX 文件", "type": "file", "required": false, "group": "database" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json" },
+        { "key": "variant", "label": "ECU Variant", "type": "string", "required": false, "group": "protocol", "default": "ECU" },
+        { "key": "channel", "label": "传输通道", "type": "variable", "required": false, "group": "binding", "default": "${UDS.Ecu0}" },
+        { "key": "sessionType", "label": "默认会话", "type": "enum", "required": false, "group": "protocol", "default": "extended", "enum": ["default", "programming", "extended", "safety"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "keywordMapping": {
+        "service": { "library": "UDS", "keyword": "{serviceName}", "argTemplate": [] },
+        "did": { "library": "UDS", "keyword": "Read Data By Identifier", "argTemplate": ["${alias}.${did}"] }
+      }
+    },
+    {
+      "id": "doip",
+      "category": "diagnostic",
+      "label": "DoIP",
+      "description": "Diagnostics over IP 端点配置。",
+      "elementTree": ["entities", "routes"],
+      "parameters": [
+        { "key": "host", "label": "目标 IP", "type": "string", "required": true, "group": "protocol", "default": "192.168.1.100" },
+        { "key": "logicalAddress", "label": "逻辑地址", "type": "string", "required": true, "group": "protocol", "default": "0x0E00" },
+        { "key": "port", "label": "端口", "type": "number", "required": false, "group": "protocol", "default": 13400 },
+        { "key": "activationType", "label": "激活类型", "type": "enum", "required": false, "group": "protocol", "default": "default", "enum": ["default", "wwhObd", "centralSecurity"] },
+        { "key": "channel", "label": "关联网卡", "type": "variable", "required": false, "group": "binding" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "a2l",
+      "category": "diagnostic",
+      "label": "XCP (A2L)",
+      "description": "XCP 标定数据库，浏览 Characteristic 与 Measurement。",
+      "fileExtensions": [".a2l"],
+      "indexFilePattern": "{file}.index.json",
+      "defaultChannelVariable": "${XCP.Ecu0}",
+      "elementTree": ["characteristics", "measurements"],
+      "parameters": [
+        { "key": "file", "label": "A2L 文件", "type": "file", "required": false, "group": "database" },
+        { "key": "index", "label": "索引文件", "type": "file", "required": false, "group": "database", "default": "{file}.index.json" },
+        { "key": "channel", "label": "XCP 通道", "type": "variable", "required": false, "group": "binding", "default": "${XCP.Ecu0}" },
+        { "key": "transport", "label": "传输层", "type": "enum", "required": false, "group": "protocol", "default": "CAN", "enum": ["CAN", "Ethernet", "FlexRay"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "keywordMapping": {
+        "characteristic": { "library": "XCP", "keyword": "Write Variable", "argTemplate": ["${channel}", "${alias}.${name}", "${value}"] },
+        "measurement": { "library": "XCP", "keyword": "Read Variable", "argTemplate": ["${channel}", "${alias}.${name}"] }
+      }
+    },
+    {
+      "id": "can_channel",
+      "category": "measurement",
+      "label": "CAN 通道",
+      "description": "CAN 总线硬件通道，供网络/诊断资源引用。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channelIndex", "label": "通道索引", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "bitrate", "label": "波特率", "type": "number", "required": true, "group": "protocol", "default": 500000 },
+        { "key": "fd", "label": "CAN FD", "type": "boolean", "required": false, "group": "protocol", "default": false },
+        { "key": "dataBitrate", "label": "数据段波特率", "type": "number", "required": false, "group": "protocol", "default": 2000000 },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding", "description": "如 Vector VN1630 #1" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding", "default": "CAN1" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "Vector", "enum": ["Vector", "NI", "Peak", "SocketCAN", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "CAN.Ch{index}",
+      "keywordLibrary": { "name": "CAN", "module": "CAN" },
+      "instanceKeywords": [
+        { "library": "CAN", "keyword": "Open Channel", "summary": "打开 CAN 通道", "argTemplate": ["${alias}"] },
+        { "library": "CAN", "keyword": "Close Channel", "summary": "关闭 CAN 通道", "argTemplate": ["${alias}"] }
+      ]
+    },
+    {
+      "id": "lin_channel",
+      "category": "measurement",
+      "label": "LIN 通道",
+      "description": "LIN 总线硬件通道。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channelIndex", "label": "通道索引", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "baudrate", "label": "波特率", "type": "number", "required": true, "group": "protocol", "default": 19200 },
+        { "key": "master", "label": "主节点", "type": "boolean", "required": false, "group": "protocol", "default": true },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding", "default": "LIN1" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "Vector", "enum": ["Vector", "NI", "Peak", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "LIN.Ch{index}"
+    },
+    {
+      "id": "analog_io",
+      "category": "measurement",
+      "label": "模拟量 I/O",
+      "description": "模拟量输入/输出通道。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channel", "label": "通道号", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "direction", "label": "方向", "type": "enum", "required": true, "group": "hardware", "default": "input", "enum": ["input", "output"] },
+        { "key": "range", "label": "量程", "type": "string", "required": false, "group": "hardware", "default": "±10V" },
+        { "key": "resolution", "label": "分辨率", "type": "string", "required": false, "group": "hardware", "default": "16bit" },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "NI", "enum": ["NI", "dSPACE", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "AI.Ch{channel}",
+      "keywordLibrary": { "name": "VDI", "module": "VDI" },
+      "instanceKeywords": [
+        { "library": "VDI", "keyword": "Read AI", "summary": "读取模拟量", "argTemplate": ["${alias}", "0"] },
+        { "library": "VDI", "keyword": "Write AO", "summary": "写入模拟量", "argTemplate": ["${alias}", "0", "0.0"] }
+      ]
+    },
+    {
+      "id": "digital_io",
+      "category": "measurement",
+      "label": "数字量 I/O",
+      "description": "数字量输入/输出通道。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channel", "label": "通道号", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "direction", "label": "方向", "type": "enum", "required": true, "group": "hardware", "default": "input", "enum": ["input", "output"] },
+        { "key": "logicLevel", "label": "逻辑电平", "type": "string", "required": false, "group": "hardware", "default": "3.3V" },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "NI", "enum": ["NI", "dSPACE", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "DIO.Ch{channel}"
+    },
+    {
+      "id": "power_supply",
+      "category": "measurement",
+      "label": "可编程电源",
+      "description": "可编程直流电源通道。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channel", "label": "通道号", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "voltage", "label": "默认电压 (V)", "type": "number", "required": false, "group": "protocol", "default": 12.0 },
+        { "key": "currentLimit", "label": "电流限制 (A)", "type": "number", "required": false, "group": "protocol", "default": 5.0 },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "NI", "enum": ["NI", "Keysight", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "PWR.Ch{channel}"
+    },
+    {
+      "id": "pwm",
+      "category": "measurement",
+      "label": "PWM 输出",
+      "description": "PWM 波形输出通道。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "channel", "label": "通道号", "type": "number", "required": true, "group": "hardware", "default": 0 },
+        { "key": "frequency", "label": "频率 (Hz)", "type": "number", "required": false, "group": "protocol", "default": 1000 },
+        { "key": "dutyCycle", "label": "占空比 (%)", "type": "number", "required": false, "group": "protocol", "default": 50 },
+        { "key": "physicalDevice", "label": "物理仪器", "type": "string", "required": false, "group": "binding" },
+        { "key": "physicalChannel", "label": "物理通道", "type": "string", "required": false, "group": "binding" },
+        { "key": "driver", "label": "驱动", "type": "enum", "required": false, "group": "binding", "default": "NI", "enum": ["NI", "dSPACE", "Custom"] },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "PWM.Ch{channel}"
+    },
+    {
+      "id": "serial_port",
+      "category": "measurement",
+      "label": "串口",
+      "description": "RS-232/RS-485 串口设备。",
+      "elementTree": [],
+      "parameters": [
+        { "key": "port", "label": "端口", "type": "string", "required": true, "group": "hardware", "default": "COM1" },
+        { "key": "baudrate", "label": "波特率", "type": "number", "required": true, "group": "protocol", "default": 115200 },
+        { "key": "parity", "label": "校验", "type": "enum", "required": false, "group": "protocol", "default": "none", "enum": ["none", "even", "odd"] },
+        { "key": "dataBits", "label": "数据位", "type": "number", "required": false, "group": "protocol", "default": 8 },
+        { "key": "stopBits", "label": "停止位", "type": "number", "required": false, "group": "protocol", "default": 1 },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ],
+      "namingPattern": "Serial.{port}"
+    },
+    {
+      "id": "labcar",
+      "category": "third_party",
+      "label": "ETAS LABCAR",
+      "description": "LABCAR XIL API 实验环境连接。",
+      "elementTree": ["experiments", "signals", "parameters"],
+      "parameters": [
+        { "key": "host", "label": "LABCAR 主机", "type": "string", "required": true, "group": "connection", "default": "localhost" },
+        { "key": "experimentPath", "label": "实验路径", "type": "path", "required": false, "group": "connection" },
+        { "key": "xilVersion", "label": "XIL API 版本", "type": "string", "required": false, "group": "protocol", "default": "2.2.0" },
+        { "key": "timeout", "label": "连接超时 (s)", "type": "number", "required": false, "group": "connection", "default": 30 },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "canoe",
+      "category": "third_party",
+      "label": "Vector CANoe",
+      "description": "CANoe COM/API 自动化连接。",
+      "elementTree": ["configurations", "networks", "nodes"],
+      "parameters": [
+        { "key": "configuration", "label": "配置文件 (.cfg)", "type": "file", "required": false, "group": "connection" },
+        { "key": "mode", "label": "运行模式", "type": "enum", "required": false, "group": "protocol", "default": "online", "enum": ["online", "offline", "simulation"] },
+        { "key": "comProgId", "label": "COM ProgID", "type": "string", "required": false, "group": "connection", "default": "CANoe.Application" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "matlab",
+      "category": "third_party",
+      "label": "MATLAB / Simulink",
+      "description": "MATLAB Engine 或 Simulink 模型连接。",
+      "elementTree": ["models", "signals", "parameters"],
+      "parameters": [
+        { "key": "engineMode", "label": "引擎模式", "type": "enum", "required": true, "group": "connection", "default": "shared", "enum": ["shared", "local", "remote"] },
+        { "key": "modelPath", "label": "模型路径", "type": "path", "required": false, "group": "connection" },
+        { "key": "matlabPath", "label": "MATLAB 安装路径", "type": "path", "required": false, "group": "connection" },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    },
+    {
+      "id": "custom_software",
+      "category": "third_party",
+      "label": "自定义软件",
+      "description": "通过 Python 库或 gRPC 接入的自定义三方软件。",
+      "elementTree": ["endpoints"],
+      "parameters": [
+        { "key": "connectorType", "label": "连接方式", "type": "enum", "required": true, "group": "connection", "default": "python", "enum": ["python", "grpc", "com", "rest"] },
+        { "key": "libraryPath", "label": "Python 库路径", "type": "file", "required": false, "group": "connection", "description": "connectorType=python 时必填" },
+        { "key": "endpoint", "label": "端点 URI", "type": "string", "required": false, "group": "connection", "description": "grpc/rest 时使用" },
+        { "key": "timeout", "label": "超时 (s)", "type": "number", "required": false, "group": "connection", "default": 60 },
+        { "key": "description", "label": "描述", "type": "string", "required": false, "group": "general" }
+      ]
+    }
+  ],
+  "parameterGroups": {
+    "general": { "label": "常规", "order": 0 },
+    "database": { "label": "数据库", "order": 1 },
+    "protocol": { "label": "协议", "order": 2 },
+    "hardware": { "label": "硬件参数", "order": 3 },
+    "binding": { "label": "物理绑定", "order": 4 },
+    "connection": { "label": "连接", "order": 5 }
+  }
+}

@@ -1,20 +1,29 @@
 import * as vscode from 'vscode';
 import type { TestCaseIr, TestStep, WebviewToExtensionMessage, Argument } from '../types/ir';
-import { setStepSelection, setMetaSelection } from '../state/selection';
-import { moveStepRelative } from '../sync/treeUtils';
-import { applyIrChange } from './applyIrChange';
+import { setStepSelection, setMetaSelection, getSelection } from '../state/selection';
+import { setActiveTcaseUri } from '../state/activeEditor';
+import { applyIrChange, tcaseTitleLabel } from './applyIrChange';
 import {
   createStep,
   deleteFromTree,
   findStep,
+  findStepLocation,
   getSectionSteps,
   insertAfter,
   moveInTree,
   setSectionSteps,
-  flattenSteps,
   type StepSection,
 } from './mutations';
+import {
+  cloneStepTree,
+  collectStepsForIds,
+  moveStepUnified,
+  pasteStepsIntoSection,
+  resolveInsertAnchor,
+} from './unifiedStepMove';
 import { escapeInlineScript, loadWebviewBundle, missingBundleHtml } from './webviewAssets';
+
+const stepClipboards = new Map<string, TestStep[]>();
 
 export function getSequenceWebviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   const bundle = loadWebviewBundle(extensionUri);
@@ -52,18 +61,38 @@ export function bindSequenceEditor(
   let mutating = false;
 
   const updateWebview = () => {
-    panel.webview.postMessage({ type: 'load', document: parseDocument(document) });
+    const { selection } = getSelection();
+    panel.webview.postMessage({
+      type: 'load',
+      document: parseDocument(document),
+      selectedStepId: selection?.kind === 'step' ? selection.stepId : undefined,
+    });
+  };
+
+  const updateTitle = () => {
+    panel.title = tcaseTitleLabel(document);
   };
 
   const subs: vscode.Disposable[] = [];
 
   subs.push(
     vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.document.uri.toString() === document.uri.toString()) {
+        updateTitle();
+      }
       if (mutating) {
         return;
       }
       if (e.document.uri.toString() === document.uri.toString()) {
         updateWebview();
+      }
+    })
+  );
+
+  subs.push(
+    vscode.workspace.onDidSaveTextDocument((e) => {
+      if (e.uri.toString() === document.uri.toString()) {
+        updateTitle();
       }
     })
   );
@@ -91,11 +120,16 @@ export function bindSequenceEditor(
           break;
         }
         case 'toggleExpand':
+        case 'toggleSectionCollapse':
         case 'toggleSkip':
         case 'insertStep':
         case 'deleteStep':
+        case 'deleteSteps':
         case 'moveStep':
         case 'reorderStep':
+        case 'copySteps':
+        case 'cutSteps':
+        case 'pasteSteps':
         case 'updateKeyword':
         case 'updateStepComment':
         case 'updateTestCaseMeta':
@@ -107,7 +141,30 @@ export function bindSequenceEditor(
           }
           break;
         case 'simulateRun':
-          await simulateExecution(panel, parseDocument(document));
+        case 'runTestCase':
+          await vscode.commands.executeCommand('taf.runTestCase');
+          break;
+        case 'debugTestCase':
+          await vscode.commands.executeCommand('taf.debugTestCase');
+          break;
+        case 'toggleBreakpoint':
+          await vscode.commands.executeCommand('taf.toggleStepBreakpoint', msg.stepId);
+          await applyIrChange(document.uri, (ir) => {
+            const step = findStep(ir, msg.stepId);
+            if (step) {
+              step.metadata = step.metadata ?? {};
+              step.metadata.breakpoint = !step.metadata.breakpoint;
+            }
+          }, { refreshPanel: true, syncRobot: false });
+          break;
+        case 'debugContinue':
+          await vscode.commands.executeCommand('workbench.action.debug.continue');
+          break;
+        case 'debugStepOver':
+          await vscode.commands.executeCommand('workbench.action.debug.stepOver');
+          break;
+        case 'saveDocument':
+          await vscode.commands.executeCommand('taf.saveActiveTcase');
           break;
       }
     })
@@ -119,7 +176,14 @@ export function bindSequenceEditor(
     }
   });
 
+  panel.onDidChangeViewState((e) => {
+    if (e.webviewPanel.active) {
+      setActiveTcaseUri(document.uri);
+    }
+  });
+
   panel.webview.html = getSequenceWebviewHtml(panel.webview, context.extensionUri);
+  updateTitle();
 }
 
 function getNonce(): string {
@@ -151,10 +215,6 @@ async function applyMutation(
   msg: WebviewToExtensionMessage,
   panel: vscode.WebviewPanel
 ): Promise<void> {
-  const syncRobot =
-    msg.type !== 'toggleExpand' &&
-    msg.type !== 'updateStepComment' &&
-    !(msg.type === 'updateTestCaseMeta' && msg.requirements !== undefined && msg.documentation === undefined && msg.tags === undefined);
   const ir = await applyIrChange(
     tcaseUri,
     (ir) => {
@@ -167,6 +227,17 @@ async function applyMutation(
             step.metadata = step.metadata ?? {};
             step.metadata.ui = step.metadata.ui ?? {};
             step.metadata.ui.expanded = !(step.metadata.ui.expanded ?? true);
+          }
+          break;
+        }
+        case 'toggleSectionCollapse': {
+          ir.metadata = ir.metadata ?? {};
+          const ui = (ir.metadata.ui as { setupCollapsed?: boolean; teardownCollapsed?: boolean } | undefined) ?? {};
+          ir.metadata.ui = ui;
+          if (msg.section === 'setup') {
+            ui.setupCollapsed = !(ui.setupCollapsed ?? false);
+          } else {
+            ui.teardownCollapsed = !(ui.teardownCollapsed ?? false);
           }
           break;
         }
@@ -187,38 +258,86 @@ async function applyMutation(
           if (section === 'meta') {
             break;
           }
+          const anchor = resolveInsertAnchor(ir, msg.afterId);
           const newStep = createStep(msg.nodeType);
-          const steps = getSectionSteps(ir, section);
-          setSectionSteps(ir, section, insertAfter(steps, msg.afterId, newStep));
+          const steps = getSectionSteps(ir, anchor.section);
+          setSectionSteps(ir, anchor.section, insertAfter(steps, anchor.afterId, newStep));
           break;
         }
         case 'deleteStep': {
-          if (section === 'meta') {
-            break;
-          }
           if (msg.stepId.endsWith('__end')) {
             break;
           }
-          const steps = deleteFromTree(getSectionSteps(ir, section), msg.stepId);
-          setSectionSteps(ir, section, steps);
+          const loc = findStepLocation(ir, msg.stepId);
+          if (!loc) {
+            break;
+          }
+          setSectionSteps(
+            ir,
+            loc.section,
+            deleteFromTree(getSectionSteps(ir, loc.section), msg.stepId)
+          );
+          break;
+        }
+        case 'deleteSteps': {
+          for (const id of msg.stepIds) {
+            if (id.endsWith('__end')) {
+              continue;
+            }
+            const loc = findStepLocation(ir, id);
+            if (loc) {
+              setSectionSteps(
+                ir,
+                loc.section,
+                deleteFromTree(getSectionSteps(ir, loc.section), id)
+              );
+            }
+          }
           break;
         }
         case 'moveStep': {
-          const steps = moveInTree(getSectionSteps(ir, section), msg.stepId, msg.direction);
-          setSectionSteps(ir, section, steps);
+          const loc = findStepLocation(ir, msg.stepId);
+          if (!loc) {
+            break;
+          }
+          const steps = moveInTree(getSectionSteps(ir, loc.section), msg.stepId, msg.direction);
+          setSectionSteps(ir, loc.section, steps);
           break;
         }
         case 'reorderStep': {
-          const steps = getSectionSteps(ir, section);
-          const result = moveStepRelative(
-            steps,
-            msg.stepId,
-            msg.targetStepId,
-            msg.position ?? 'before'
-          );
-          if (result.changed) {
-            setSectionSteps(ir, section, result.steps);
+          moveStepUnified(ir, msg.stepId, msg.targetStepId, msg.position ?? 'before');
+          break;
+        }
+        case 'copySteps': {
+          const clones = collectStepsForIds(ir, msg.stepIds).map(cloneStepTree);
+          stepClipboards.set(tcaseUri.toString(), clones);
+          panel.webview.postMessage({ type: 'clipboardReady', count: clones.length });
+          break;
+        }
+        case 'cutSteps': {
+          const clones = collectStepsForIds(ir, msg.stepIds).map(cloneStepTree);
+          stepClipboards.set(tcaseUri.toString(), clones);
+          for (const id of msg.stepIds) {
+            const loc = findStepLocation(ir, id);
+            if (loc) {
+              setSectionSteps(
+                ir,
+                loc.section,
+                deleteFromTree(getSectionSteps(ir, loc.section), id)
+              );
+            }
           }
+          panel.webview.postMessage({ type: 'clipboardReady', count: clones.length });
+          break;
+        }
+        case 'pasteSteps': {
+          const clip = stepClipboards.get(tcaseUri.toString());
+          if (!clip?.length) {
+            break;
+          }
+          const clones = clip.map(cloneStepTree);
+          const anchor = resolveInsertAnchor(ir, msg.afterId);
+          pasteStepsIntoSection(ir, anchor.section, anchor.afterId, clones);
           break;
         }
         case 'updateKeyword': {
@@ -250,40 +369,16 @@ async function applyMutation(
         }
       }
     },
-    { refreshPanel: false, syncRobot }
+    { refreshPanel: false, syncRobot: false }
   );
-  panel.webview.postMessage({ type: 'load', document: ir });
+  const sel = getSelection().selection;
+  panel.webview.postMessage({
+    type: 'load',
+    document: ir,
+    selectedStepId: sel?.kind === 'step' ? sel.stepId : undefined,
+  });
 }
 
 function isBlockNode(nodeType: TestStep['nodeType']): boolean {
   return ['If', 'For', 'While', 'Sequence', 'ElseIf', 'Else'].includes(nodeType);
-}
-
-async function simulateExecution(panel: vscode.WebviewPanel, ir: TestCaseIr): Promise<void> {
-  const all = [
-    ...flattenSteps(ir.setup ?? []),
-    ...flattenSteps(ir.steps),
-    ...flattenSteps(ir.teardown ?? []),
-  ];
-  panel.webview.postMessage({ type: 'execClear' });
-  for (const step of all) {
-    if (!step.keywordCall) {
-      continue;
-    }
-    panel.webview.postMessage({ type: 'execState', stepId: step.id, status: 'Running' });
-    await delay(400);
-    const fail = step.keywordCall.name.toLowerCase().includes('fail');
-    panel.webview.postMessage({
-      type: 'execState',
-      stepId: step.id,
-      status: fail ? 'Fail' : 'Pass',
-    });
-    if (fail) {
-      break;
-    }
-  }
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }

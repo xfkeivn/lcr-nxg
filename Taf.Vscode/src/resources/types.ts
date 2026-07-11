@@ -1,6 +1,17 @@
-/** POC resource registry — DBC / LDF / ODX / A2L alias model (DDR-2.x subset). */
+/** Unified resource model — protocol databases + measurement I/O + third-party software. */
+
+export type ResourceCategory = 'network' | 'diagnostic' | 'measurement' | 'third_party';
 
 export type ResourceFileType = 'dbc' | 'ldf' | 'odx' | 'a2l' | 'someip' | 'dds';
+
+export const DATABASE_RESOURCE_TYPES = new Set<string>([
+  'dbc',
+  'ldf',
+  'odx',
+  'a2l',
+  'someip',
+  'dds',
+]);
 
 export type ResourceElementKind =
   | 'signal'
@@ -13,6 +24,34 @@ export type ResourceElementKind =
   | 'characteristic'
   | 'measurement';
 
+export interface ResourceBinding {
+  physicalDevice?: string;
+  physicalChannel?: string;
+  driver?: string;
+  notes?: string;
+  [key: string]: string | undefined;
+}
+
+export interface ResourceEntry {
+  id?: string;
+  type: string;
+  category: ResourceCategory;
+  alias?: string;
+  enabled?: boolean;
+  description?: string;
+  file?: string;
+  index?: string;
+  properties?: Record<string, string | number | boolean>;
+  binding?: ResourceBinding;
+}
+
+export interface UnifiedResourcesManifest {
+  schemaVersion: string;
+  catalogVersion?: string;
+  entries: Record<string, ResourceEntry>;
+}
+
+/** Flat view for protocol/database loaders (DBC/ODX index tree). */
 export interface ResourceAliasConfig {
   type: ResourceFileType;
   file?: string;
@@ -23,11 +62,6 @@ export interface ResourceAliasConfig {
   description?: string;
 }
 
-export interface ResourcesManifest {
-  aliases: Record<string, ResourceAliasConfig>;
-}
-
-/** Resolved alias + on-disk paths. */
 export interface LoadedResourceAlias {
   alias: string;
   config: ResourceAliasConfig;
@@ -100,7 +134,6 @@ export interface A2lIndex {
   measurements: A2lVariableIndex[];
 }
 
-/** Insertable leaf — maps to RF keyword + alias args. */
 export interface ResourceElementRef {
   alias: string;
   elementPath: string;
@@ -111,3 +144,52 @@ export interface ResourceElementRef {
   defaultArgs: string[];
   summary?: string;
 }
+
+export function pickString(
+  props: Record<string, string | number | boolean> | undefined,
+  key: string
+): string | undefined {
+  const v = props?.[key];
+  return typeof v === 'string' ? v : undefined;
+}
+
+export function entryToAliasConfig(entry: ResourceEntry): ResourceAliasConfig {
+  const props = entry.properties;
+  return {
+    type: entry.type as ResourceFileType,
+    file: entry.file,
+    index: entry.index,
+    description: entry.description,
+    channel: pickString(props, 'channel'),
+    node: pickString(props, 'node'),
+    variant: pickString(props, 'variant'),
+  };
+}
+
+export function hasDatabaseFile(entry: ResourceEntry): boolean {
+  return Boolean(entry.file?.trim());
+}
+
+export function isDatabaseResource(entry: ResourceEntry): boolean {
+  return DATABASE_RESOURCE_TYPES.has(entry.type);
+}
+
+export function bindingSummary(entry: ResourceEntry): string {
+  const b = entry.binding;
+  if (!b) {
+    return '';
+  }
+  if (b.physicalDevice && b.physicalChannel) {
+    return `→ ${b.physicalDevice} / ${b.physicalChannel}`;
+  }
+  if (b.physicalDevice) {
+    return `→ ${b.physicalDevice}`;
+  }
+  return '';
+}
+
+export const EMPTY_MANIFEST: UnifiedResourcesManifest = {
+  schemaVersion: '1.1',
+  catalogVersion: '1.0',
+  entries: {},
+};
